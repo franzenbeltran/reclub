@@ -1,0 +1,740 @@
+/* =========================================================
+   Reclub Web App - Meet Hub Stylesheet
+   ========================================================= */
+
+.meet-hub-overlay {
+  align-items: stretch;
+  justify-content: center;
+  background: rgba(17, 24, 39, 0.5);
+}
+
+.meet-hub {
+  width: 100%;
+  max-width: 430px;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.meet-hub-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 16px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid #eef0f3;
+  flex-shrink: 0;
+}
+
+.meet-hub-close {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.meet-hub-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.meet-hub-club {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.meet-hub-title {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-top: 2px;
+  color: var(--text-primary);
+}
+
+.meet-hub-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.hub-status-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.hub-status-pill.ended {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.hub-status-pill.open {
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* Tabs */
+.meet-hub-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 8px 10px;
+  background: #ffffff;
+  border-bottom: 1px solid #eef0f3;
+  flex-shrink: 0;
+}
+
+.meet-hub-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.meet-hub-tab {
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.meet-hub-tab.active {
+  background: var(--reclub-blue-soft);
+  color: var(--reclub-blue);
+}
+
+/* Body */
+.meet-hub-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.meet-hub-body.hub-body-chat {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Cards */
+.hub-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.hub-card-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-secondary);
+}
+
+.hub-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+}
+
+.hub-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hub-detail-item span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.hub-detail-item strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.hub-description {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #374151;
+}
+
+.hub-organizer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hub-organizer-name {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.hub-organizer-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* Avatars */
+.hub-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.hub-avatar-sm {
+  width: 36px;
+  height: 36px;
+  font-size: 11px;
+}
+
+/* Lists */
+.hub-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.hub-section-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.hub-list {
+  padding: 4px 14px;
+}
+
+.hub-person-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 0;
+  border-bottom: 1px solid #f1f3f6;
+}
+
+.hub-person-row:last-child {
+  border-bottom: none;
+}
+
+.hub-person-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.hub-person-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.hub-person-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.hub-you-pill {
+  background: #eef0ff;
+  color: var(--reclub-blue);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+
+.hub-role-pill {
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* Payment */
+.hub-payment-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.hub-payment-stats div {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hub-payment-stats span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.hub-payment-stats strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.hub-payment-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.hub-mini-btn {
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  font-family: inherit;
+  color: var(--text-primary);
+  cursor: pointer;
+  flex: 1;
+}
+
+.hub-mini-btn:hover,
+.hub-mini-btn.open {
+  border-color: var(--reclub-blue);
+  color: var(--reclub-blue);
+}
+
+.hub-payment-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f3f6;
+}
+
+.hub-payment-row:last-child {
+  border-bottom: none;
+}
+
+.hub-payment-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.hub-payment-select {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 5px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  font-family: inherit;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.hub-payment-select.status-paid {
+  color: #166534;
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.hub-payment-select.status-unpaid {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.hub-payment-select.status-waived {
+  color: #92400e;
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.hub-payment-status {
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.hub-payment-status.status-paid {
+  color: #166534;
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.hub-payment-status.status-unpaid {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.hub-payment-status.status-waived {
+  color: #92400e;
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.hub-payment-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 4px 10px 12px;
+}
+
+/* Matches */
+.hub-match-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
+.hub-match-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.hub-match-winner {
+  color: #166534;
+  flex-shrink: 0;
+}
+
+.hub-match-teams {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.hub-match-team {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid transparent;
+}
+
+.hub-match-team.winner {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
+.hub-match-team-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.hub-match-team strong {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.hub-match-score {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.hub-match-vs {
+  align-self: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.hub-games {
+  margin-top: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* Empty states */
+.hub-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.hub-empty-state span:first-child {
+  font-size: 34px;
+}
+
+.hub-empty-state p {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.hub-empty {
+  padding: 18px 0;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* Kudos */
+.hub-kudos-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  padding: 0 2px;
+}
+
+.hub-kudos-player {
+  padding: 11px 0;
+  border-bottom: 1px solid #f1f3f6;
+}
+
+.hub-kudos-player:last-child {
+  border-bottom: none;
+}
+
+.hub-kudos-player-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hub-kudos-cats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.hub-kudos-cat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 7px 8px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.hub-kudos-cat.awarded {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.hub-kudos-cat-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub-kudos-cat-count {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.hub-kudos-cat.awarded .hub-kudos-cat-count {
+  color: #166534;
+}
+
+.hub-kudos-cat-state {
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--reclub-blue);
+}
+
+.hub-kudos-cat.awarded .hub-kudos-cat-state {
+  color: #166534;
+}
+
+/* Chat tab */
+.hub-chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 16px 16px;
+  gap: 8px;
+}
+
+.hub-chat-note {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: #f3f4f6;
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.hub-chat-messages {
+  flex: 1;
+  max-height: none;
+  overflow-y: auto;
+  padding: 2px 0;
+}
+
+.hub-chat-input-row {
+  flex-shrink: 0;
+  padding-top: 4px;
+}
+
+/* ---------- Live core: cancellation, waitlist, organizer tools ---------- */
+.hub-status-pill.cancelled {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.hub-cancelled-banner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+
+.hub-organizer-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hub-org-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hub-danger-btn {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.hub-danger-btn:hover {
+  background: #fee2e2;
+}
+
+.hub-edit-form {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f3f6;
+}
+
+.hub-waitlist-list {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.hub-match-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hub-match-delete {
+  border: 0;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hub-match-delete:hover {
+  background: #fee2e2;
+}
+
+.hub-match-form {
+  padding: 12px 0 4px;
+}
+
+.hub-game-row {
+  gap: 8px;
+}
+
+@media (max-width: 420px) {
+  .hub-match-form .stack-row,
+  .hub-edit-form .stack-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+}

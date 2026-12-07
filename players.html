@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reclub — Player Kudos Search</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/kudos.css" />
+  <link rel="stylesheet" href="css/meet-hub.css" />
+</head>
+<body data-page="players">
+  <main class="app-shell discover-shell has-nav">
+    <!-- Top Bar -->
+    <header class="discover-topbar">
+      <a href="index.html" class="icon-btn dark" title="Back to Home" aria-label="Close and return home" style="text-decoration:none;font-size:20px;font-weight:700;">✕</a>
+      <div class="discover-dropdowns">
+        <select class="discover-select" id="kudos-sport-select" aria-label="Sport">
+          <option value="all">All Sports</option>
+          <option value="Pickleball">Pickleball</option>
+          <option value="Badminton">Badminton</option>
+          <option value="Tennis">Tennis</option>
+          <option value="Padel">Padel</option>
+          <option value="Multi-sport">Multi-sport</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Category Tabs (PEOPLE Active) -->
+    <nav class="discover-tabs" aria-label="Discover Categories">
+      <a href="clubs.html" class="discover-tab">CLUBS</a>
+      <a href="discover.html" class="discover-tab">MEETS</a>
+      <span class="discover-tab disabled" aria-disabled="true">COMPS <span class="soon-pill">Soon</span></span>
+      <a href="clubs.html?tab=venues" class="discover-tab">VENUES</a>
+      <a href="players.html" class="discover-tab active">PEOPLE</a>
+    </nav>
+
+    <!-- Dedicated Kudos Search & Filter Bar -->
+    <section class="kudos-controls-panel" aria-label="Kudos Search and Filters">
+      <div class="kudos-search-box">
+        <span>🔍</span>
+        <input
+          type="text"
+          id="kudos-search-input"
+          class="kudos-search-input"
+          placeholder="Search player, club, or stat (e.g. driving, serve)..."
+        />
+        <button type="button" id="kudos-clear-btn" class="kudos-clear-btn" aria-label="Clear search">✕</button>
+      </div>
+
+      <!-- Kudos Stat Filter Chips -->
+      <div class="kudos-chip-strip" id="kudos-chip-strip"></div>
+
+      <!-- Minimum Kudos & Sort Controls -->
+      <div class="kudos-subfilters">
+        <select id="min-kudos-select" class="kudos-select" aria-label="Minimum Kudos">
+          <option value="0">Min Kudos: Any</option>
+          <option value="20">20+ Kudos</option>
+          <option value="30">30+ Kudos</option>
+          <option value="40">40+ Kudos</option>
+          <option value="50">50+ Kudos</option>
+        </select>
+        <select id="kudos-sort-select" class="kudos-select" aria-label="Sort Players">
+          <option value="kudos_desc">Sort: Most Kudos</option>
+          <option value="dupr_desc">Sort: Highest DUPR</option>
+          <option value="name_asc">Sort: Name (A-Z)</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Results Summary Bar -->
+    <div class="kudos-results-meta">
+      <span id="kudos-results-count">0 players found</span>
+      <span id="kudos-active-stat-label">Ranked by: 🏆 All Kudos</span>
+    </div>
+
+    <!-- Filtered Players List -->
+    <section class="players-list" id="players-list"></section>
+
+    <!-- Player Kudos Breakdown Modal -->
+    <div class="modal-overlay" id="player-kudos-modal">
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Player kudos breakdown">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title" id="player-modal-name">Player</h3>
+            <p id="player-modal-sub" style="font-size:12px;color:#6b7280;margin-top:2px;"></p>
+          </div>
+          <button type="button" class="icon-btn dark" id="close-player-modal" aria-label="Close player details">✕</button>
+        </div>
+        <div id="player-modal-breakdown"></div>
+      </div>
+    </div>
+    <div id="reclub-nav-host"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/meet-hub.js"></script>
+  <script src="js/kudos-filter.js"></script>
+</body>
+</html>

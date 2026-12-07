@@ -1,0 +1,116 @@
+# Supabase setup
+
+This app is static. Supabase provides Postgres, Auth, and Realtime.
+
+## 1. Create project
+- Create a Supabase project.
+- In **Authentication > Providers > Email**, enable Email.
+- For quick testing you can disable email confirmation, or keep it on and confirm the test user.
+
+## 2. Configure frontend
+Edit `js/supabase-config.js`:
+
+```js
+window.RECLUB_SUPABASE = {
+  url: "https://YOUR_PROJECT.supabase.co",
+  anonKey: "YOUR_ANON_PUBLIC_KEY"
+};
+```
+
+Use only the anon/public key. Never put `service_role` in frontend files.
+
+## 3. Run SQL
+In Supabase SQL Editor, run these files in order:
+
+1. `supabase/migrations/0001_schema.sql`
+2. `supabase/migrations/0002_rls.sql`
+3. `supabase/migrations/0003_seed.sql`
+4. `supabase/migrations/0004_auth_profiles.sql`
+5. `supabase/migrations/0005_grants.sql`
+6. `supabase/migrations/0006_security.sql`
+7. `supabase/migrations/0007_features.sql`
+8. `supabase/migrations/0008_live.sql`
+9. `supabase/migrations/0009_notifications.sql`
+10. `supabase/migrations/0010_clubs_venues.sql`
+
+`0002`, `0006`, `0007`, `0008`, `0009`, and `0010` are idempotent (safe to
+re-run). `0008` adds the core tables to the `supabase_realtime` publication,
+marks incoming messages unread for recipients, and creates the
+waitlist-promotion triggers. `0009` creates the `notifications` table, its
+RLS policies, realtime publication entry, and the security-definer triggers
+that write notifications without notifying the actor. `0010` adds club profile
+fields, the `venues` table, the `meets.venue_id` link, and seed venue
+coordinates for the Discover map.
+`0006` adds the
+organizer-only payment trigger, the meet-capacity trigger, profile field
+protection, and the `ensure_meet_thread` RPC used by the Meet Hub chat.
+`0007` adds player-created meets (`meets.club_name`), the
+`ensure_direct_thread` RPC for one-to-one messages, delete-own-post RLS, and
+editable profile fields.
+
+> Re-run order matters: `0002` drops and recreates the core policies. If you
+> re-run `0002` later, run `0007` again afterwards so the delete-own-post
+> policy is restored.
+
+## 4. Enable auth flow
+- In **Authentication > URL Configuration** set:
+  - Site URL: `http://127.0.0.1:5500`
+  - Redirect URLs: `http://127.0.0.1:5500/**` (add your production URL later)
+- In **Authentication > Providers > Email**, keep **Confirm email** ON for the real flow.
+- Run `supabase/migrations/0004_auth_profiles.sql` to auto-create a fresh `players` row on signup.
+
+### How the confirmation link works
+The app does not build the link. `js/db.js` passes a redirect target
+(`emailRedirectTo` = `<origin>/login.html`) to `supabase.auth.signUp()`, and
+Supabase emails a link like:
+
+```
+https://<project-ref>.supabase.co/auth/v1/verify?token=...&type=signup&redirect_to=<origin>/login.html
+```
+
+Clicking it verifies the user and redirects to `login.html#access_token=...`.
+`js/login.js` reads that session, ensures the player profile exists, then sends
+the user into the app. If the redirect target is **not** in the allow list,
+Supabase falls back to the Site URL — which is the usual cause of "the link goes
+to a blank/dead page". The port must match exactly (e.g. `5500`).
+
+## 5. Login / Registration
+- Open `login.html` (or any protected page; unauthenticated users are redirected there).
+- **Register** with display name, email, sports, password.
+- New registrations get a **fresh player profile** (no seeded history claim).
+- If email confirmation is ON, the app shows a **"Check your email"** screen with a **Resend email** button.
+- Confirmation links land back on `login.html` and sign the user in automatically.
+- Use **Forgot password** to send a reset email. The link opens the **Set a new password** panel in `login.html`; the user chooses a new password and is signed in.
+
+## 6. Run app
+Serve the folder with any static server and open `index.html`.
+
+## Troubleshooting
+
+### "Database error saving new user" (signup returns HTTP 500)
+Supabase Auth could not write the new user, usually because a trigger on
+`auth.users` failed. Re-run `0004_auth_profiles.sql` and `0005_grants.sql` —
+`0004` removes stale signup triggers, recreates the profile trigger with an
+exception guard, and drops the placeholder-email uniqueness that can collide.
+The trigger now logs the real reason as a warning in **Logs → Postgres**:
+```
+handle_new_auth_user failed for <uuid>: <real error>
+```
+
+### "permission denied for table ..." in the browser console
+Missing table grants. Run `0005_grants.sql`.
+
+### Confirmation link opens a dead page
+The redirect target is not allow-listed. Set Site URL and Redirect URLs under
+**Authentication → URL Configuration** (see section 4).
+
+## Notes
+- If Supabase config is missing, app falls back to local demo mode.
+- Kudos rule implemented: **one total kudos per player/category/meet across all users** (unique on meet_id, player_id, category).
+- Payment status is organizer-only: RLS limits roster edits to the participant or organizer, and the `protect_meet_payment` trigger in `0006_security.sql` restores `payment_status` for non-organizers. The UI shows read-only status to everyone else.
+- Meet capacity is enforced by the `enforce_meet_capacity` trigger: a join beyond `max_players` is converted to a waitlist entry.
+- `0008_live.sql` promotes the earliest waitlisted player automatically when a joined player leaves or the organizer raises `max_players`. The `promote_waitlist` and `top_up_waitlist` triggers run as definer functions with a `pg_trigger_depth()` guard so the promotion update cannot loop.
+- Realtime requires the table SELECT policies from `0002_rls.sql`; the app subscribes with the signed-in user's session. If live updates do not appear, confirm `0008` ran and that Realtime is enabled for the project. `0009` publishes `notifications` and `0010` publishes `clubs`/`venues` for live badges and directory updates.
+- Notification rows are written by triggers in `0009`, never by client inserts. Each trigger uses `notify_player()`, which skips the actor and null targets. Clients can only select/update/delete their own rows through RLS.
+- If the Discover map loads but pins are missing, confirm `0010` ran so `meets.venue_id` exists and is populated, and that the venue rows have `lat`/`lng` values.
+- Organizer-only writes are enforced by RLS/triggers as well as the UI: only the organizer can edit/cancel a meet, change payment status, or add/delete match results.

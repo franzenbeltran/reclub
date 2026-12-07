@@ -1,0 +1,334 @@
+/* =========================================================
+   Reclub Web App - Kudos Search & Filter Stylesheet
+   ========================================================= */
+
+.kudos-give-note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.kudos-controls-panel {
+  background: #f8fafc;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kudos-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 10px 12px;
+  transition: border-color 0.15s ease;
+}
+
+.kudos-search-box:focus-within {
+  border-color: var(--reclub-blue);
+}
+
+.kudos-search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.kudos-clear-btn {
+  border: none;
+  background: #f3f4f6;
+  color: #4b5563;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 11px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.kudos-clear-btn.visible {
+  display: flex;
+}
+
+/* Horizontal Stat Filter Chips */
+.kudos-chip-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.kudos-chip-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.kudos-chip {
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #374151;
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.kudos-chip.active {
+  background: var(--reclub-green);
+  border-color: var(--reclub-green);
+  color: #064e3b;
+}
+
+.kudos-chip.auto {
+  border-color: var(--reclub-blue);
+  color: var(--reclub-blue);
+  box-shadow: inset 0 0 0 1px var(--reclub-blue);
+}
+
+/* Secondary Sort & Threshold Row */
+.kudos-subfilters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kudos-select {
+  flex: 1;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+  outline: none;
+  cursor: pointer;
+}
+
+.kudos-results-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* Player Kudos Cards */
+.players-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.player-card {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f3f6;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.player-card:hover {
+  background: #fafbfc;
+}
+
+.player-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.player-identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.player-rank-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.player-rank-badge.top-1 {
+  background: #fef08a;
+  color: #854d0e;
+}
+
+.player-rank-badge.top-2 {
+  background: #e5e7eb;
+  color: #1f2937;
+}
+
+.player-rank-badge.top-3 {
+  background: #fed7aa;
+  color: #9a3412;
+}
+
+.player-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.player-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.player-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.player-stat-highlight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.kudos-score-pill {
+  background: var(--reclub-blue-soft);
+  color: var(--reclub-blue);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.kudos-score-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-top: 3px;
+  text-transform: uppercase;
+}
+
+/* Mini Stat Badges inside Player Card */
+.player-kudos-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kudos-stat-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.kudos-stat-tag.focused {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+/* Modal Stat Breakdown */
+.stat-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.stat-bar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stat-bar-track {
+  width: 100%;
+  height: 8px;
+  background: #f3f4f6;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  background: var(--reclub-green);
+  border-radius: 999px;
+}
+
+.give-kudos-btn {
+  background: #eef0ff;
+  color: var(--reclub-blue);
+  border: none;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.give-kudos-btn:hover {
+  background: #dfe3ff;
+}
+
+.you-badge {
+  display: inline-block;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  vertical-align: middle;
+  margin-left: 4px;
+}

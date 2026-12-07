@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reclub — Discover Meets</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/meet-hub.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body data-page="discover">
+  <main class="app-shell discover-shell">
+    <header class="discover-topbar">
+      <a href="index.html" class="icon-btn dark" title="Back to Home" aria-label="Close and return home" style="text-decoration:none;font-size:20px;font-weight:700;">✕</a>
+      <div class="discover-dropdowns">
+        <select class="discover-select" aria-label="Distance">
+          <option value="20" selected>Near Home · 20 km</option>
+          <option value="10">Near Home · 10 km</option>
+          <option value="50">Near Home · 50 km</option>
+        </select>
+        <select class="discover-select" aria-label="Sports">
+          <option value="" selected>Sports</option>
+          <option value="Pickleball">Pickleball</option>
+          <option value="Badminton">Badminton</option>
+          <option value="Tennis">Tennis</option>
+        </select>
+      </div>
+    </header>
+
+    <nav class="discover-tabs" aria-label="Discover Categories">
+      <a href="clubs.html" class="discover-tab">CLUBS</a>
+      <a href="discover.html" class="discover-tab active">MEETS</a>
+      <span class="discover-tab disabled" aria-disabled="true">COMPS <span class="soon-pill">Soon</span></span>
+      <a href="clubs.html?tab=venues" class="discover-tab">VENUES</a>
+      <a href="players.html" class="discover-tab">PEOPLE</a>
+    </nav>
+
+    <section class="date-strip" id="date-strip"></section>
+    <div id="meets-container"></div>
+    <section class="discover-map-view" id="discover-map-view" hidden aria-label="Map of meets">
+      <div class="discover-map" id="discover-map"></div>
+      <p class="map-tile-note" id="map-tile-note" hidden>Map tiles could not load. The venue markers may still be visible.</p>
+      <div class="discover-map-fallback" id="discover-map-fallback" hidden></div>
+    </section>
+
+    <div class="discover-search-wrap">
+      <input type="text" id="discover-search-input" class="discover-search-input" placeholder="Search meets or venues..." />
+      <button type="button" id="map-view-btn" class="discover-map-btn" title="Map view" aria-label="Map view">📍</button>
+    </div>
+
+    <div class="modal-overlay" id="discover-filter-modal">
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Filter meets">
+        <div class="modal-header">
+          <h3 class="modal-title">Filter Meets</h3>
+          <button type="button" class="icon-btn dark" id="close-filter-modal" aria-label="Close filters">✕</button>
+        </div>
+        <label class="filter-toggle-row">
+          <span>Only shows with open slots</span>
+          <input type="checkbox" id="available-only-toggle" />
+        </label>
+        <button type="button" class="primary-btn secondary" id="reset-filters-btn">Reset filters</button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="meet-detail-modal">
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Meet details">
+        <div class="modal-header">
+          <h3 class="modal-title" id="meet-modal-title">Meet Details</h3>
+          <button type="button" class="icon-btn dark" id="close-meet-modal" aria-label="Close meet details">✕</button>
+        </div>
+        <p id="meet-modal-club" style="font-size:13px;color:#6b7280;font-weight:600;"></p>
+        <p id="meet-modal-status" style="font-size:15px;font-weight:800;"></p>
+        <button type="button" class="primary-btn" id="toggle-join-meet-btn">Join Meet</button>
+        <button type="button" class="primary-btn secondary" id="open-meet-hub-btn">Open Meet Hub</button>
+      </div>
+    </div>
+    <div id="reclub-nav-host"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/meet-hub.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reclub — Clubs & Venues</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/meet-hub.css" />
+</head>
+<body data-page="clubs">
+  <main class="app-shell discover-shell has-nav">
+    <header class="discover-topbar">
+      <a href="index.html" class="icon-btn dark" title="Back to Home" aria-label="Close and return home" style="text-decoration:none;font-size:20px;font-weight:700;">✕</a>
+      <div class="directory-heading">
+        <span class="directory-kicker">Discover</span>
+        <span class="directory-title" id="directory-title">Clubs</span>
+      </div>
+    </header>
+
+    <nav class="discover-tabs" aria-label="Discover Categories">
+      <a href="clubs.html" class="discover-tab" data-directory-tab="clubs">CLUBS</a>
+      <a href="discover.html" class="discover-tab">MEETS</a>
+      <span class="discover-tab disabled" aria-disabled="true">COMPS <span class="soon-pill">Soon</span></span>
+      <a href="clubs.html?tab=venues" class="discover-tab" data-directory-tab="venues">VENUES</a>
+      <a href="players.html" class="discover-tab">PEOPLE</a>
+    </nav>
+
+    <section class="directory-intro">
+      <p class="directory-subtitle" id="directory-subtitle">Discover clubs running open play, leagues, and social meets around Cebu.</p>
+      <label class="directory-search-wrap">
+        <span aria-hidden="true">🔍</span>
+        <input type="text" id="club-search-input" class="directory-search-input" placeholder="Search clubs or cities..." />
+      </label>
+    </section>
+
+    <section id="club-directory" class="club-directory" aria-live="polite">
+      <p class="page-loading">Loading clubs…</p>
+    </section>
+
+    <div id="reclub-nav-host"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/meet-hub.js"></script>
+  <script src="js/clubs.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

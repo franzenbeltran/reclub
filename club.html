@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reclub — Club</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/meet-hub.css" />
+</head>
+<body data-page="club">
+  <main class="app-shell discover-shell has-nav">
+    <header class="discover-topbar">
+      <a href="clubs.html" class="icon-btn dark" title="Back to clubs" aria-label="Back to clubs" style="text-decoration:none;font-size:22px;font-weight:700;">‹</a>
+      <div class="directory-heading">
+        <span class="directory-kicker">Club profile</span>
+        <span class="directory-title">Club</span>
+      </div>
+    </header>
+
+    <section id="club-detail" class="club-detail" aria-live="polite">
+      <p class="page-loading">Loading club…</p>
+    </section>
+
+    <div id="reclub-nav-host"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/meet-hub.js"></script>
+  <script src="js/clubs.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
