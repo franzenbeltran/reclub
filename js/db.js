@@ -298,7 +298,9 @@
     };
   }
 
-  /* Match a demo meet to a venue by explicit id, name, or club. */
+  /* Match a demo meet to a venue by explicit id, venue name, or location.
+     Never fall back to the club's default venue: a meet with a custom court
+     must not be plotted at the club's home venue. */
   function attachVenue(meet, venues) {
     if (!meet) return meet;
     const list = venues || [];
@@ -306,8 +308,7 @@
     const venue =
       list.find((v) => v.id === meet.venueId) ||
       list.find((v) => norm(v.name) === norm(meet.venue)) ||
-      list.find((v) => norm(v.name) === norm(meet.location)) ||
-      list.find((v) => meet.clubId && v.clubId === meet.clubId);
+      list.find((v) => norm(v.name) === norm(meet.location));
     if (!venue) return meet;
     return {
       ...meet,

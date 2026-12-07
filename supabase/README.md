@@ -32,15 +32,19 @@ In Supabase SQL Editor, run these files in order:
 8. `supabase/migrations/0008_live.sql`
 9. `supabase/migrations/0009_notifications.sql`
 10. `supabase/migrations/0010_clubs_venues.sql`
+11. `supabase/migrations/0011_notifications_hardening.sql`
 
-`0002`, `0006`, `0007`, `0008`, `0009`, and `0010` are idempotent (safe to
-re-run). `0008` adds the core tables to the `supabase_realtime` publication,
-marks incoming messages unread for recipients, and creates the
-waitlist-promotion triggers. `0009` creates the `notifications` table, its
-RLS policies, realtime publication entry, and the security-definer triggers
-that write notifications without notifying the actor. `0010` adds club profile
-fields, the `venues` table, the `meets.venue_id` link, and seed venue
-coordinates for the Discover map.
+`0002`, `0006`, `0007`, `0008`, `0009`, `0010`, and `0011` are idempotent
+(safe to re-run). `0008` adds the core tables to the
+`supabase_realtime` publication, marks incoming messages unread for
+recipients, and creates the waitlist-promotion triggers. `0009` creates the
+`notifications` table, its RLS policies, realtime publication entry, and the
+security-definer triggers that write notifications without notifying the
+actor. `0010` adds club profile fields, the `venues` table, the
+`meets.venue_id` link, and seed venue coordinates for the Discover map.
+`0011` revokes client `EXECUTE` on `notify_player()` so notifications can only
+be written by triggers, and limits meet-update/match-result notifications to
+current participants.
 `0006` adds the
 organizer-only payment trigger, the meet-capacity trigger, profile field
 protection, and the `ensure_meet_thread` RPC used by the Meet Hub chat.
@@ -111,6 +115,31 @@ The redirect target is not allow-listed. Set Site URL and Redirect URLs under
 - Meet capacity is enforced by the `enforce_meet_capacity` trigger: a join beyond `max_players` is converted to a waitlist entry.
 - `0008_live.sql` promotes the earliest waitlisted player automatically when a joined player leaves or the organizer raises `max_players`. The `promote_waitlist` and `top_up_waitlist` triggers run as definer functions with a `pg_trigger_depth()` guard so the promotion update cannot loop.
 - Realtime requires the table SELECT policies from `0002_rls.sql`; the app subscribes with the signed-in user's session. If live updates do not appear, confirm `0008` ran and that Realtime is enabled for the project. `0009` publishes `notifications` and `0010` publishes `clubs`/`venues` for live badges and directory updates.
-- Notification rows are written by triggers in `0009`, never by client inserts. Each trigger uses `notify_player()`, which skips the actor and null targets. Clients can only select/update/delete their own rows through RLS.
+- Notification rows are written by triggers in `0009`, never by client inserts. Each trigger uses `notify_player()`, which skips the actor and null targets. Clients can only select/update/delete their own rows through RLS. `0011` revokes client `EXECUTE` on `notify_player()` so it cannot be called through PostgREST.
 - If the Discover map loads but pins are missing, confirm `0010` ran so `meets.venue_id` exists and is populated, and that the venue rows have `lat`/`lng` values.
+
+### Verifying `0011`
+
+```sql
+-- Should list notify_* triggers.
+select tgname from pg_trigger where tgname like 'notify_%' and not tgisinternal;
+
+-- Should return 0: no client role may execute the helper.
+select count(*) from information_schema.routine_privileges
+where routine_schema = 'public'
+  and routine_name = 'notify_player'
+  and grantee in ('PUBLIC', 'anon', 'authenticated');
+
+-- Should return 0: people who left the meet keep a row but are not notified.
+select count(*) from public.meet_participants
+where not is_joined and not is_waitlisted;
+```
+
+With two real accounts:
+
+1. Comment, message, give kudos, edit a meet, and add a match with account A.
+2. Confirm account B receives the badge and the correct deep link.
+3. Confirm account A (the actor) receives nothing.
+4. Join a meet with B, leave it, then edit the meet with A; B must not be notified.
+5. Call `/rest/v1/rpc/notify_player` while signed in; it must return a permission error.
 - Organizer-only writes are enforced by RLS/triggers as well as the UI: only the organizer can edit/cancel a meet, change payment status, or add/delete match results.

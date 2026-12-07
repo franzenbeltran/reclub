@@ -14,6 +14,7 @@ A static club/meet web app with a separate Kudos search page, a Meet Hub, and op
 - `0008_live.sql` enables Realtime on the core tables, marks incoming messages unread for recipients, and auto-promotes the next waitlisted player when a slot opens or capacity is raised.
 - `0009_notifications.sql` adds real in-app notifications with security-definer triggers for messages, comments, reactions, kudos, meet edits/cancellations, match results, and waitlist promotions. The actor is never notified.
 - `0010_clubs_venues.sql` adds club profile fields, a `venues` table with coordinates, and a `meets.venue_id` link while keeping the free-text venue fallback.
+- `0011_notifications_hardening.sql` revokes client `EXECUTE` on `notify_player()` (trigger-only writes) and restricts meet-update/match-result notifications to current participants.
 - Protected pages redirect to `login.html?next=...` when Supabase is configured and no session exists.
 - Demo/local mode still works when `js/supabase-config.js` is not configured.
 
@@ -46,7 +47,7 @@ reclub-web-app/
 │   ├── clubs.js        # Club directory + club detail controllers
 │   └── kudos-filter.js # Dedicated search & filter logic for player kudos stats
 └── supabase/
-    ├── migrations/     # 0001 schema → 0010 clubs & venues
+    ├── migrations/     # 0001 schema → 0011 notifications hardening
     └── README.md       # Supabase setup guide
 ```
 
