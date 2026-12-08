@@ -485,6 +485,7 @@ body {
   font-size: 18px;
   font-weight: 800;
   margin-bottom: 10px;
+  overflow-wrap: break-word;
 }
 
 .feed-post-body {
@@ -493,6 +494,7 @@ body {
   color: #1f2937;
   white-space: pre-line;
   margin-bottom: 12px;
+  overflow-wrap: break-word;
 }
 
 .feed-link {
@@ -670,7 +672,7 @@ body {
 .inbox-badge {
   position: absolute;
   top: 6px;
-  right: 18px;
+  right: 8px;
   background: var(--reclub-red);
   color: #ffffff;
   font-size: 10px;
@@ -791,6 +793,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding: 14px 16px 10px;
   background: #ffffff;
 }
@@ -798,7 +801,10 @@ body {
 .discover-dropdowns {
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
 }
 
 .discover-select {
@@ -809,14 +815,22 @@ body {
   color: #374151;
   cursor: pointer;
   outline: none;
+  max-width: 100%;
 }
 
 .discover-tabs {
   display: flex;
   justify-content: space-between;
+  gap: 4px;
   padding: 0 12px;
   border-bottom: 1px solid #e5e7eb;
   background: #ffffff;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.discover-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .discover-tab {
@@ -831,6 +845,8 @@ body {
   letter-spacing: 0.3px;
   text-decoration: none;
   display: inline-block;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .discover-tab.active {
@@ -1536,6 +1552,14 @@ body.has-open-overlay {
 }
 
 /* ---------- small screens ---------- */
+@media (max-width: 390px) {
+  .popover-menu {
+    width: calc(100% - 32px);
+    max-width: 320px;
+    margin-left: 0;
+  }
+}
+
 @media (max-width: 360px) {
   .quick-row {
     grid-template-columns: repeat(3, 1fr);
@@ -1545,6 +1569,20 @@ body.has-open-overlay {
   .quick-icon {
     width: 52px;
     height: 52px;
+  }
+
+  .feature-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .feature-content {
+    max-width: 100%;
+  }
+
+  .feature-illustration {
+    margin-top: 4px;
+    transform: none;
   }
 }
 
@@ -2081,6 +2119,34 @@ body.has-open-overlay {
 .discover-map-btn.active { background: var(--reclub-blue); color: #ffffff; }
 
 @media (min-width: 720px) {
+  .app-shell {
+    max-width: 680px;
+  }
+
+  .floating-nav-container {
+    max-width: 520px;
+  }
+
+  .discover-search-wrap {
+    max-width: 516px;
+  }
+
+  .popover-menu {
+    max-width: 340px;
+    margin-left: -46px;
+  }
+
+  .modal-overlay {
+    align-items: center;
+    padding: 20px;
+  }
+
+  .modal-sheet {
+    max-width: 520px;
+    border-radius: 24px;
+    max-height: 86vh;
+  }
+
   .club-grid, .venue-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

@@ -210,10 +210,15 @@
     };
   }
 
+  function isCancelledStatus(status) {
+    const raw = String(status || "").trim().toLowerCase();
+    return raw === "cancelled" || raw === "canceled";
+  }
+
   function normalizeMatch(input) {
     const p = input || {};
     const round = Math.max(1, parseInt(p.round, 10) || 1);
-    const court = String(p.court || "").trim() || "Court 1";
+    const court = String(p.court || "").trim().slice(0, 40) || "Court 1";
     const teamA = (p.teamA || []).filter(Boolean).slice(0, 2);
     const teamB = (p.teamB || []).filter(Boolean).slice(0, 2);
     if (!teamA.length || !teamB.length) {
@@ -223,17 +228,37 @@
     if (new Set(everyone).size !== everyone.length) {
       throw new Error("Each player can only appear once per match.");
     }
-    const games = (p.games || [])
-      .map((g) => [parseInt(g && g[0], 10), parseInt(g && g[1], 10)])
-      .filter((g) => Number.isFinite(g[0]) && Number.isFinite(g[1]));
+    const rawGames = Array.isArray(p.games) ? p.games : [];
+    for (let i = 0; i < rawGames.length; i++) {
+      const g = rawGames[i] || [];
+      const hasA = g[0] !== "" && g[0] !== null && g[0] !== undefined;
+      const hasB = g[1] !== "" && g[1] !== null && g[1] !== undefined;
+      if (hasA !== hasB) {
+        throw new Error(`Enter both scores for Game ${i + 1}.`);
+      }
+    }
+    const games = rawGames
+      .filter((g) => g && g[0] !== "" && g[0] != null && g[1] !== "" && g[1] != null)
+      .map((g) => [Number(g[0]), Number(g[1])]);
     if (!games.length) throw new Error("Add at least one game score.");
-    if (games.some((g) => g[0] < 0 || g[1] < 0)) {
-      throw new Error("Scores cannot be negative.");
+    if (games.some((g) => !Number.isInteger(g[0]) || !Number.isInteger(g[1]) || g[0] < 0 || g[1] < 0)) {
+      throw new Error("Scores must be non-negative whole numbers.");
     }
     const aWins = games.filter((g) => g[0] > g[1]).length;
     const bWins = games.filter((g) => g[1] > g[0]).length;
     if (aWins === bWins) throw new Error("Add a decisive score so the match has a winner.");
     return { round, court, teamA, teamB, games, winner: aWins > bWins ? "A" : "B" };
+  }
+
+  function assertMatchPlayersEligible(meet, clean) {
+    if (!meet || !Array.isArray(meet.participantIds)) return;
+    if (!meet.participantIds.length && !isSupabase()) return;
+    const eligible = new Set(meet.participantIds);
+    if (meet.organizerId) eligible.add(meet.organizerId);
+    const invalid = clean.teamA.concat(clean.teamB).some((id) => !eligible.has(id));
+    if (invalid) {
+      throw new Error("Only joined participants of this meet can be added to a match result.");
+    }
   }
 
   function mapPlayer(row, kudosCounts) {
@@ -774,18 +799,21 @@
   }
 
   async function sendThreadMessage(threadId, text) {
+    const body = String(text || "").trim();
+    if (!body) throw new Error("Message cannot be empty.");
     if (!isSupabase()) {
       const threads = await demo.listThreads();
       const t = threads.find(x=>x.id===threadId);
       if (!t) return;
-      t.messages.push({ sender: "outgoing", text });
-      t.preview = "You: " + text; t.date = "Now";
+      t.messages.push({ sender: "outgoing", text: body });
+      t.preview = "You: " + body; t.date = "Now";
       await demo.saveThreads(threads);
       emit("reclub:inbox-updated");
       return;
     }
     const pid = state.currentPlayer?.id;
-    const { error } = await state.client.from("messages").insert({ thread_id: threadId, sender_id: pid, body: text });
+    if (!pid) throw new Error("Sign in to send messages.");
+    const { error } = await state.client.from("messages").insert({ thread_id: threadId, sender_id: pid, body });
     if (error) throw error;
     await state.client.from("thread_members").update({ unread: false, last_read_at: new Date().toISOString() }).eq("thread_id", threadId).eq("player_id", pid);
     emit("reclub:inbox-updated");
@@ -798,14 +826,19 @@
       return;
     }
     const pid = state.currentPlayer?.id;
+    if (!pid) return;
     await state.client.from("thread_members").update({ unread: false, last_read_at: new Date().toISOString() }).eq("thread_id", threadId).eq("player_id", pid);
     emit("reclub:inbox-updated");
   }
 
   async function setMeetPayment(meetId, playerId, status) {
+    if (!["paid", "unpaid", "waived"].includes(status)) {
+      throw new Error("Invalid payment status.");
+    }
     if (!isSupabase()) {
       const stored = loadState("meetPayments", {}); stored[meetId]=stored[meetId]||{}; stored[meetId][playerId]=status; saveState("meetPayments", stored); return;
     }
+    if (!state.currentPlayer?.id) throw new Error("Sign in to update payment status.");
     const { error } = await state.client.from("meet_participants").update({ payment_status: status }).eq("meet_id", meetId).eq("player_id", playerId);
     if (error) throw error;
   }
@@ -815,21 +848,60 @@
       const log = loadState("kudosLog", []);
       const players = loadState("players", RECLUB_DATA.players);
       const p = players.find(x=>x.id===playerId); if (!p) return;
+      if (playerId === "p-6") throw new Error("You cannot give kudos to yourself.");
       const idx = log.findIndex(e=>e.meetId===meetId && e.playerId===playerId && e.stat===category);
-      if (idx >= 0) { log.splice(idx,1); p.kudos[category]=Math.max(0,(p.kudos[category]||0)-1); }
-      else { log.push({ meetId, playerId, stat: category, by: "p-6", at: new Date().toISOString() }); p.kudos[category]=(p.kudos[category]||0)+1; }
+      if (idx >= 0) {
+        if (log[idx].by && log[idx].by !== "p-6") {
+          throw new Error("Only the player who gave this kudos can undo it.");
+        }
+        log.splice(idx,1);
+        p.kudos[category]=Math.max(0,(p.kudos[category]||0)-1);
+      } else {
+        log.push({ meetId, playerId, stat: category, by: "p-6", at: new Date().toISOString() });
+        p.kudos[category]=(p.kudos[category]||0)+1;
+      }
       saveState("players", players); saveState("kudosLog", log);
       return;
     }
     const pid = state.currentPlayer?.id;
+    if (!pid) throw new Error("Sign in to give kudos.");
+    if (playerId === pid) throw new Error("You cannot give kudos to yourself.");
     // one total across all users: check existence
-    const { data: existing } = await state.client.from("kudos").select("id").eq("meet_id", meetId).eq("player_id", playerId).eq("category", category).maybeSingle();
+    const { data: existing, error: readErr } = await state.client
+      .from("kudos")
+      .select("id, given_by")
+      .eq("meet_id", meetId)
+      .eq("player_id", playerId)
+      .eq("category", category)
+      .maybeSingle();
+    if (readErr) throw readErr;
     if (existing) {
-      const { error } = await state.client.from("kudos").delete().eq("id", existing.id);
+      if (existing.given_by !== pid) {
+        throw new Error("Only the player who gave this kudos can undo it.");
+      }
+      const { data: deleted, error } = await state.client
+        .from("kudos")
+        .delete()
+        .eq("id", existing.id)
+        .eq("given_by", pid)
+        .select("id");
       if (error) throw error;
+      if (!deleted || !deleted.length) {
+        throw new Error("Only the player who gave this kudos can undo it.");
+      }
     } else {
-      const { error } = await state.client.from("kudos").insert({ meet_id: meetId, player_id: playerId, category, given_by: pid });
-      if (error) throw error;
+      const { error } = await state.client
+        .from("kudos")
+        .insert({ meet_id: meetId, player_id: playerId, category, given_by: pid });
+      if (error) {
+        if (error.code === "23505") {
+          throw new Error("Someone already gave kudos for this category in this meet.");
+        }
+        if (error.code === "42501" || /row-level security/i.test(error.message || "")) {
+          throw new Error("Only joined participants or the organizer of an active meet can give kudos.");
+        }
+        throw error;
+      }
     }
   }
 
@@ -843,15 +915,23 @@
   async function joinMeet(meetId) {
     if (!isSupabase()) {
       const meets = await demo.listMeets(); const m = meets.find(x=>x.id===meetId); if (!m) return;
+      if (isCancelledStatus(m.status) || String(m.status || "").toLowerCase() === "ended") {
+        throw new Error("This meet is closed and cannot be joined or left.");
+      }
       if (m.isJoined) { m.isJoined=false; m.joined=Math.max(0,m.joined-1); }
       else if (m.max && m.joined >= m.max) { m.isWaitlisted = !m.isWaitlisted; }
       else { m.isJoined=true; m.isWaitlisted=false; m.joined += 1; }
       await demo.saveMeets(meets); return m;
     }
     const pid = state.currentPlayer?.id;
+    if (!pid) throw new Error("Sign in to join a meet.");
     const meet = await getMeet(meetId);
     if (!meet) return;
-    const { data: existing } = await state.client.from("meet_participants").select("*").eq("meet_id", meetId).eq("player_id", pid).maybeSingle();
+    if (isCancelledStatus(meet.status) || String(meet.status || "").toLowerCase() === "ended") {
+      throw new Error("This meet is closed and cannot be joined or left.");
+    }
+    const { data: existing, error: readErr } = await state.client.from("meet_participants").select("*").eq("meet_id", meetId).eq("player_id", pid).maybeSingle();
+    if (readErr) throw readErr;
     if (existing && existing.is_joined && !existing.is_waitlisted) {
       const { error } = await state.client.from("meet_participants").update({ is_joined: false, is_waitlisted: false }).eq("meet_id", meetId).eq("player_id", pid);
       if (error) throw error;
@@ -1221,6 +1301,7 @@
       const m = meets.find((x) => x.id === meetId);
       if (!m) throw new Error("Meet not found. Only meets you created can be edited here.");
       if (m.organizerId !== "p-6") throw new Error("Only the organizer can edit this meet.");
+      if (isCancelledStatus(m.status)) throw new Error("Cancelled meets cannot be edited.");
       if (!title) throw new Error("Give your meet a title.");
 
       const dateStr = p.date || (m.startsAt ? isoToDateInput(m.startsAt) : "");
@@ -1269,6 +1350,7 @@
     if (readErr) throw readErr;
     if (!row) throw new Error("Meet not found.");
     if (row.organizer_id !== pid) throw new Error("Only the organizer can edit this meet.");
+    if (isCancelledStatus(row.status)) throw new Error("Cancelled meets cannot be edited.");
     if (!title) throw new Error("Give your meet a title.");
 
     const dateStr = p.date || isoToDateInput(row.starts_at);
@@ -1279,7 +1361,7 @@
     const payload = {
       title,
       venue: String(p.venue || "").trim() || row.venue,
-      venue_id: p.venueId || row.venue_id || null,
+      venue_id: p.venueId !== undefined ? (p.venueId || null) : (row.venue_id || null),
       location: String(p.location || "").trim() || row.location,
       starts_at: schedule.startsAt.toISOString(),
       ends_at: schedule.endsAt ? schedule.endsAt.toISOString() : null,
@@ -1350,6 +1432,8 @@
       const meet = meets.find((m) => m.id === meetId) || past;
       if (!meet) throw new Error("Meet not found.");
       if (meet.organizerId !== "p-6") throw new Error("Only the organizer can add results.");
+      if (isCancelledStatus(meet.status)) throw new Error("Matches cannot be added to a cancelled meet.");
+      assertMatchPlayersEligible(meet, clean);
       const saved = loadState("meetMatches", {});
       const list = saved[meetId] || (meet.matches ? meet.matches.slice() : []);
       const match = {
@@ -1372,6 +1456,10 @@
     if (meet.organizerId !== state.currentPlayer?.id) {
       throw new Error("Only the organizer can add results.");
     }
+    if (isCancelledStatus(meet.status)) {
+      throw new Error("Matches cannot be added to a cancelled meet.");
+    }
+    assertMatchPlayersEligible(meet, clean);
     const id = "mt-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
     const { error } = await state.client.from("matches").insert({
       id,
@@ -1403,6 +1491,100 @@
     };
   }
 
+  async function updateMatch(meetId, matchId, input) {
+    if (!matchId) throw new Error("Match not found.");
+    const clean = normalizeMatch(input);
+    if (!isSupabase()) {
+      const meets = loadState("meets", RECLUB_DATA.meets);
+      const past = (RECLUB_DATA.pastMeets || []).find((m) => m.id === meetId);
+      const meet = meets.find((m) => m.id === meetId) || past;
+      if (!meet) throw new Error("Meet not found.");
+      if (meet.organizerId !== "p-6") throw new Error("Only the organizer can edit results.");
+      if (isCancelledStatus(meet.status)) throw new Error("Matches cannot be edited on a cancelled meet.");
+      assertMatchPlayersEligible(meet, clean);
+      const saved = loadState("meetMatches", {});
+      const list = (saved[meetId] || (meet.matches ? meet.matches.slice() : [])).slice();
+      const idx = list.findIndex((m) => m.id === matchId);
+      if (idx < 0) throw new Error("Match not found.");
+      const updated = {
+        id: matchId,
+        round: clean.round,
+        court: clean.court,
+        winner: clean.winner,
+        games: clean.games,
+        teamA: clean.teamA,
+        teamB: clean.teamB
+      };
+      list[idx] = updated;
+      saved[meetId] = list;
+      saveState("meetMatches", saved);
+      return updated;
+    }
+
+    const meet = await getMeet(meetId);
+    if (!meet) throw new Error("Meet not found.");
+    if (meet.organizerId !== state.currentPlayer?.id) {
+      throw new Error("Only the organizer can edit results.");
+    }
+    if (isCancelledStatus(meet.status)) {
+      throw new Error("Matches cannot be edited on a cancelled meet.");
+    }
+    const existingMatch = (meet.matches || []).find((m) => m.id === matchId);
+    if (!existingMatch) throw new Error("Match not found.");
+    assertMatchPlayersEligible(meet, clean);
+
+    const { data: oldPlayers } = await state.client
+      .from("match_players")
+      .select("match_id, player_id, team")
+      .eq("match_id", matchId);
+
+    const { error: matchErr } = await state.client
+      .from("matches")
+      .update({
+        round: clean.round,
+        court: clean.court,
+        winner: clean.winner,
+        games: clean.games
+      })
+      .eq("id", matchId)
+      .eq("meet_id", meetId);
+    if (matchErr) throw matchErr;
+
+    const { error: delErr } = await state.client.from("match_players").delete().eq("match_id", matchId);
+    if (delErr) throw delErr;
+
+    const rows = clean.teamA
+      .map((playerId) => ({ match_id: matchId, player_id: playerId, team: "A" }))
+      .concat(clean.teamB.map((playerId) => ({ match_id: matchId, player_id: playerId, team: "B" })));
+    const { error: insErr } = await state.client.from("match_players").insert(rows);
+    if (insErr) {
+      if (oldPlayers && oldPlayers.length) {
+        await state.client.from("match_players").insert(oldPlayers);
+      }
+      await state.client
+        .from("matches")
+        .update({
+          round: existingMatch.round,
+          court: existingMatch.court,
+          winner: existingMatch.winner,
+          games: existingMatch.games
+        })
+        .eq("id", matchId)
+        .eq("meet_id", meetId);
+      throw insErr;
+    }
+
+    return {
+      id: matchId,
+      round: clean.round,
+      court: clean.court,
+      winner: clean.winner,
+      games: clean.games,
+      teamA: clean.teamA,
+      teamB: clean.teamB
+    };
+  }
+
   async function deleteMatch(meetId, matchId) {
     if (!isSupabase()) {
       const meets = loadState("meets", RECLUB_DATA.meets);
@@ -1410,6 +1592,7 @@
       const meet = meets.find((m) => m.id === meetId) || past;
       if (!meet) throw new Error("Meet not found.");
       if (meet.organizerId !== "p-6") throw new Error("Only the organizer can delete results.");
+      if (isCancelledStatus(meet.status)) throw new Error("Matches cannot be deleted on a cancelled meet.");
       const saved = loadState("meetMatches", {});
       const list = (saved[meetId] || (meet.matches ? meet.matches.slice() : [])).filter(
         (m) => m.id !== matchId
@@ -1423,6 +1606,9 @@
     if (!meet) throw new Error("Meet not found.");
     if (meet.organizerId !== state.currentPlayer?.id) {
       throw new Error("Only the organizer can delete results.");
+    }
+    if (isCancelledStatus(meet.status)) {
+      throw new Error("Matches cannot be deleted on a cancelled meet.");
     }
     const { error } = await state.client.from("matches").delete().eq("id", matchId).eq("meet_id", meetId);
     if (error) throw error;
@@ -1592,7 +1778,7 @@
     setMeetPayment, toggleKudos, getKudosForMeet, joinMeet,
     listFeed, createFeedPost, toggleReaction, addComment, deleteFeedPost,
     ensureDirectThread, updateProfile, getMyStats, createMeet,
-    updateMeet, cancelMeet, addMatch, deleteMatch,
+    updateMeet, cancelMeet, addMatch, updateMatch, deleteMatch,
     listClubs, getClub, listVenues, listMyClubs,
     listNotifications, markNotificationRead, markAllNotificationsRead,
     subscribeToInbox, subscribeToThread, subscribeToFeed, subscribeToMeet, subscribeToDiscover,

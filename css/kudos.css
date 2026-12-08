@@ -113,11 +113,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .kudos-select {
   flex: 1;
+  min-width: 130px;
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
@@ -133,6 +135,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
   padding: 10px 16px 6px;
   font-size: 12px;
   font-weight: 700;
@@ -220,6 +224,7 @@
   font-size: 15px;
   font-weight: 800;
   color: var(--text-primary);
+  overflow-wrap: break-word;
 }
 
 .player-sub {
@@ -286,6 +291,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 13px;
   font-weight: 700;
 }

@@ -50,6 +50,9 @@
   function getPlayers() { return playersCache; }
 
   function buildRoster(meet) {
+    if (window.DB?.isSupabase()) {
+      return Array.isArray(meet.participantIds) ? meet.participantIds.slice() : [];
+    }
     if (Array.isArray(meet.participantIds) && meet.participantIds.length) {
       return meet.participantIds.slice();
     }
@@ -108,7 +111,8 @@
   }
 
   function isCancelled(meet) {
-    return !!meet && String(meet.status || "").toLowerCase() === "cancelled";
+    const raw = String((meet && meet.status) || "").trim().toLowerCase();
+    return raw === "cancelled" || raw === "canceled";
   }
 
   function statusInfo(meet) {
@@ -218,7 +222,11 @@
   }
 
   function playerOptions(roster, byId, selected) {
-    const options = roster
+    const ids = roster.slice();
+    if (selected && !ids.includes(selected) && byId[selected]) {
+      ids.unshift(selected);
+    }
+    const options = ids
       .filter((id) => byId[id])
       .map(
         (id) =>
@@ -230,48 +238,63 @@
     return `<option value="">Select player…</option>${options}`;
   }
 
-  function matchFormHtml(meet, roster, byId) {
+  function matchFormHtml(meet, roster, byId, match) {
+    const isEdit = !!(match && match.id);
+    const a = (match && match.teamA) || [];
+    const b = (match && match.teamB) || [];
+    const g = (match && match.games) || [];
+    const roundVal = Math.max(1, parseInt(match && match.round, 10) || 1);
+    const courtVal = (match && match.court) || "Court 1";
     return `
-      <form id="match-form" class="stack-form hub-match-form" novalidate>
+      <form id="match-form" class="stack-form hub-match-form" data-editing-id="${isEdit ? escapeHtml(match.id) : ""}" novalidate>
+        <div class="hub-card-label">${isEdit ? "Edit match result" : "New match result"}</div>
         <div class="stack-row">
           <label class="stack-field">Round
-            <input id="mt-round" class="text-input" type="number" min="1" step="1" value="1" />
+            <input id="mt-round" class="text-input" type="number" min="1" step="1" value="${roundVal}" />
           </label>
           <label class="stack-field">Court
-            <input id="mt-court" class="text-input" type="text" maxlength="40" value="Court 1" />
+            <input id="mt-court" class="text-input" type="text" maxlength="40" value="${escapeHtml(courtVal)}" />
           </label>
         </div>
         <div class="stack-row">
           <label class="stack-field">Team A player 1
-            <select id="mt-a1" class="text-input">${playerOptions(roster, byId)}</select>
+            <select id="mt-a1" class="text-input">${playerOptions(roster, byId, a[0])}</select>
           </label>
           <label class="stack-field">Team A player 2
-            <select id="mt-a2" class="text-input">${playerOptions(roster, byId)}</select>
+            <select id="mt-a2" class="text-input">${playerOptions(roster, byId, a[1])}</select>
           </label>
         </div>
         <div class="stack-row">
           <label class="stack-field">Team B player 1
-            <select id="mt-b1" class="text-input">${playerOptions(roster, byId)}</select>
+            <select id="mt-b1" class="text-input">${playerOptions(roster, byId, b[0])}</select>
           </label>
           <label class="stack-field">Team B player 2
-            <select id="mt-b2" class="text-input">${playerOptions(roster, byId)}</select>
+            <select id="mt-b2" class="text-input">${playerOptions(roster, byId, b[1])}</select>
           </label>
         </div>
         ${[1, 2, 3]
           .map(
-            (n) => `
+            (n) => {
+              const pair = g[n - 1] || [];
+              const va = pair[0] != null ? String(pair[0]) : "";
+              const vb = pair[1] != null ? String(pair[1]) : "";
+              return `
           <div class="stack-row hub-game-row">
             <label class="stack-field">Game ${n} · Team A
-              <input id="mt-g${n}a" class="text-input" type="number" min="0" step="1" placeholder="—" />
+              <input id="mt-g${n}a" class="text-input" type="number" min="0" step="1" placeholder="—" value="${escapeHtml(va)}" />
             </label>
             <label class="stack-field">Game ${n} · Team B
-              <input id="mt-g${n}b" class="text-input" type="number" min="0" step="1" placeholder="—" />
+              <input id="mt-g${n}b" class="text-input" type="number" min="0" step="1" placeholder="—" value="${escapeHtml(vb)}" />
             </label>
-          </div>`
+          </div>`;
+            }
           )
           .join("")}
         <p id="mt-error" class="form-error" role="alert" hidden></p>
-        <button type="submit" class="primary-btn" id="mt-submit">Save result</button>
+        <div class="hub-org-actions">
+          <button type="submit" class="primary-btn" id="mt-submit">${isEdit ? "Update result" : "Save result"}</button>
+          ${isEdit ? `<button type="button" class="primary-btn secondary" data-match-cancel-edit>Cancel edit</button>` : ""}
+        </div>
       </form>`;
   }
 
@@ -311,10 +334,36 @@
     return loadState("kudosLog", []).filter(e => e.meetId === meetId);
   }
 
-  function hasKudos(meetId, playerId, stat) {
-    return getKudosLog().some(
-      (e) => e.meetId === meetId && e.playerId === playerId && e.stat === stat
+  function findKudos(meetId, playerId, stat) {
+    return (
+      getKudosLog().find(
+        (e) => e.meetId === meetId && e.playerId === playerId && e.stat === stat
+      ) || null
     );
+  }
+
+  function isOwnKudos(entry, uid) {
+    return !!(entry && (!entry.by || entry.by === uid));
+  }
+
+  function canGiveKudos(meet, roster) {
+    const uid = USER_ID();
+    if (!meet || !uid || isCancelled(meet)) return false;
+    if (canManageMeet(meet)) return true;
+    if (window.DB?.isSupabase()) {
+      return !!meet.isJoined && !meet.isWaitlisted;
+    }
+    return (Array.isArray(roster) && roster.includes(uid)) || (!!meet.isJoined && !meet.isWaitlisted);
+  }
+
+  function kudosBlockedReason(meet) {
+    if (!meet) return "Kudos unavailable.";
+    if (isCancelled(meet)) return "Kudos cannot be given for a cancelled meet.";
+    if (!USER_ID()) return "Sign in to give kudos.";
+    if (meet.isWaitlisted && !meet.isJoined) {
+      return "Waitlisted players cannot give kudos until a spot opens.";
+    }
+    return "Join this meet to give kudos to other participants.";
   }
 
   async function toggleKudos(meetId, playerId, stat) {
@@ -324,6 +373,9 @@
       playersCache = await loadPlayers();
       return;
     }
+    const uid = USER_ID();
+    if (!uid) throw new Error("Sign in to give kudos.");
+    if (playerId === uid) throw new Error("You cannot give kudos to yourself.");
     const log = loadState("kudosLog", []);
     const players = loadState("players", RECLUB_DATA.players);
     const player = players.find((p) => p.id === playerId);
@@ -332,10 +384,13 @@
       (e) => e.meetId === meetId && e.playerId === playerId && e.stat === stat
     );
     if (index >= 0) {
+      if (log[index].by && log[index].by !== uid) {
+        throw new Error("Only the player who gave this kudos can undo it.");
+      }
       log.splice(index, 1);
       player.kudos[stat] = Math.max(0, (player.kudos[stat] || 0) - 1);
     } else {
-      log.push({ meetId, playerId, stat, by: USER_ID(), at: new Date().toISOString() });
+      log.push({ meetId, playerId, stat, by: uid, at: new Date().toISOString() });
       player.kudos[stat] = (player.kudos[stat] || 0) + 1;
     }
     saveState("players", players);
@@ -442,7 +497,32 @@
 
       const matchToggle = e.target.closest("[data-match-toggle]");
       if (matchToggle) {
-        ctx.matchOpen = !ctx.matchOpen;
+        if (ctx.editingMatchId) {
+          ctx.editingMatchId = null;
+          ctx.matchOpen = false;
+        } else {
+          ctx.matchOpen = !ctx.matchOpen;
+        }
+        renderPreserveScroll();
+        return;
+      }
+
+      const editMatchBtn = e.target.closest("[data-edit-match]");
+      if (editMatchBtn) {
+        ctx.editingMatchId = editMatchBtn.dataset.editMatch;
+        ctx.matchOpen = true;
+        ctx.matchDeleteId = null;
+        ctx.matchDeleteAt = 0;
+        renderPreserveScroll();
+        const bodyEl = document.getElementById("meet-hub-body");
+        if (bodyEl) bodyEl.scrollTop = 0;
+        return;
+      }
+
+      const cancelEditMatchBtn = e.target.closest("[data-match-cancel-edit]");
+      if (cancelEditMatchBtn) {
+        ctx.editingMatchId = null;
+        ctx.matchOpen = false;
         renderPreserveScroll();
         return;
       }
@@ -475,6 +555,10 @@
 
       const kudosToggle = e.target.closest("[data-kudos-toggle]");
       if (kudosToggle) {
+        if (!canGiveKudos(ctx.meet, buildRoster(ctx.meet))) {
+          reportError(new Error(kudosBlockedReason(ctx.meet)));
+          return;
+        }
         const id = kudosToggle.dataset.kudosToggle;
         ctx.expanded = ctx.expanded === id ? null : id;
         renderPreserveScroll();
@@ -483,6 +567,14 @@
 
       const kudosCat = e.target.closest("[data-kudos-player][data-kudos-stat]");
       if (kudosCat) {
+        if (kudosCat.disabled || kudosCat.dataset.kudosLocked === "true") {
+          reportError(new Error("Only the player who gave this kudos can undo it."));
+          return;
+        }
+        if (!canGiveKudos(ctx.meet, buildRoster(ctx.meet))) {
+          reportError(new Error(kudosBlockedReason(ctx.meet)));
+          return;
+        }
         (async () => {
           await toggleKudos(ctx.meet.id, kudosCat.dataset.kudosPlayer, kudosCat.dataset.kudosStat);
           renderPreserveScroll();
@@ -530,6 +622,12 @@
       if (e.target && e.target.id === "hub-chat-input" && e.key === "Enter") {
         e.preventDefault();
         sendChat();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && ctx && overlay && overlay.classList.contains("open")) {
+        close();
       }
     });
   }
@@ -642,41 +740,58 @@
 
   function submitMatch(form) {
     if (!ctx) return;
+    const editingId = form.dataset.editingId || ctx.editingMatchId || "";
     const btn = form.querySelector("#mt-submit");
+    const idleLabel = editingId ? "Update result" : "Save result";
     formError(form, "mt-error", "");
+
+    const rawGames = [1, 2, 3].map((n) => [
+      form.querySelector("#mt-g" + n + "a").value.trim(),
+      form.querySelector("#mt-g" + n + "b").value.trim()
+    ]);
+    for (let i = 0; i < rawGames.length; i++) {
+      const a = rawGames[i][0];
+      const b = rawGames[i][1];
+      if ((a !== "" && b === "") || (a === "" && b !== "")) {
+        formError(form, "mt-error", `Enter both Team A and Team B scores for Game ${i + 1}.`);
+        return;
+      }
+    }
+    const games = rawGames.filter((g) => g[0] !== "" && g[1] !== "");
+
     if (btn) {
       btn.disabled = true;
       btn.textContent = "Saving…";
     }
-    const games = [1, 2, 3]
-      .map((n) => [
-        form.querySelector("#mt-g" + n + "a").value,
-        form.querySelector("#mt-g" + n + "b").value
-      ])
-      .filter((g) => g[0] !== "" && g[1] !== "");
+    const payload = {
+      round: form.querySelector("#mt-round").value,
+      court: form.querySelector("#mt-court").value,
+      teamA: [
+        form.querySelector("#mt-a1").value,
+        form.querySelector("#mt-a2").value
+      ].filter(Boolean),
+      teamB: [
+        form.querySelector("#mt-b1").value,
+        form.querySelector("#mt-b2").value
+      ].filter(Boolean),
+      games
+    };
     (async () => {
-      await window.DB.addMatch(ctx.meet.id, {
-        round: form.querySelector("#mt-round").value,
-        court: form.querySelector("#mt-court").value,
-        teamA: [
-          form.querySelector("#mt-a1").value,
-          form.querySelector("#mt-a2").value
-        ].filter(Boolean),
-        teamB: [
-          form.querySelector("#mt-b1").value,
-          form.querySelector("#mt-b2").value
-        ].filter(Boolean),
-        games
-      });
+      if (editingId) {
+        await window.DB.updateMatch(ctx.meet.id, editingId, payload);
+      } else {
+        await window.DB.addMatch(ctx.meet.id, payload);
+      }
       ctx.matchOpen = false;
-      if (window.showToast) window.showToast("Match result saved.");
+      ctx.editingMatchId = null;
+      if (window.showToast) window.showToast(editingId ? "Match result updated." : "Match result saved.");
       await refreshLive();
     })().catch((e) => {
       reportError(e);
       formError(form, "mt-error", (e && e.message) || "Could not save the result.");
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "Save result";
+        btn.textContent = idleLabel;
       }
     });
   }
@@ -947,10 +1062,15 @@
   }
 
   function renderMatches(body, meet, roster, byId) {
-    const matches = meet.matches || [];
+    const matches = (meet.matches || [])
+      .slice()
+      .sort((a, b) => (Number(a.round) || 1) - (Number(b.round) || 1));
     const manage = canManageMeet(meet) && !isCancelled(meet);
     const confirmingId =
       ctx.matchDeleteId && Date.now() - ctx.matchDeleteAt < 4000 ? ctx.matchDeleteId : null;
+    const editingMatch = ctx.editingMatchId
+      ? matches.find((m) => m.id === ctx.editingMatchId) || null
+      : null;
 
     const cards = matches
       .map((match) => {
@@ -961,14 +1081,17 @@
         const gamesB = games.filter((g) => g[1] > g[0]).length;
         const scoreLine = games.map((g) => `${g[0]}-${g[1]}`).join(" · ");
         return `
-          <section class="hub-match-card">
+          <section class="hub-match-card ${ctx.editingMatchId === match.id ? "is-editing" : ""}">
             <div class="hub-match-top">
               <span>Round ${match.round} · ${escapeHtml(match.court)}</span>
               <span class="hub-match-top-right">
                 <span class="hub-match-winner">${match.winner === "A" ? "Team A" : "Team B"} won</span>
                 ${
                   manage
-                    ? `<button type="button" class="hub-match-delete" data-delete-match="${escapeHtml(
+                    ? `<button type="button" class="hub-match-edit" data-edit-match="${escapeHtml(
+                        match.id
+                      )}">Edit</button>
+                       <button type="button" class="hub-match-delete" data-delete-match="${escapeHtml(
                         match.id
                       )}">${confirmingId === match.id ? "Tap again" : "Delete"}</button>`
                     : ""
@@ -977,13 +1100,13 @@
             </div>
             <div class="hub-match-teams">
               <div class="hub-match-team ${match.winner === "A" ? "winner" : ""}">
-                <span class="hub-match-team-label">Team A</span>
+                <span class="hub-match-team-label">Team A${match.winner === "A" ? " · Winner" : ""}</span>
                 <strong>${escapeHtml(teamA)}</strong>
                 <span class="hub-match-score">${gamesA}</span>
               </div>
               <div class="hub-match-vs">vs</div>
               <div class="hub-match-team ${match.winner === "B" ? "winner" : ""}">
-                <span class="hub-match-team-label">Team B</span>
+                <span class="hub-match-team-label">Team B${match.winner === "B" ? " · Winner" : ""}</span>
                 <strong>${escapeHtml(teamB)}</strong>
                 <span class="hub-match-score">${gamesB}</span>
               </div>
@@ -994,19 +1117,22 @@
       })
       .join("");
 
+    const countLabel = matches.length ? `Match results (${matches.length})` : "Match results";
     const tools = manage
       ? `<div class="hub-section-head">
-           <span>Match results</span>
+           <span>${countLabel}</span>
            <button type="button" class="hub-mini-btn ${ctx.matchOpen ? "open" : ""}" data-match-toggle>
              ${ctx.matchOpen ? "Close form" : "Add result"}
            </button>
          </div>`
-      : "";
+      : matches.length
+        ? `<div class="hub-section-head"><span>${countLabel}</span><span class="hub-section-sub">Final</span></div>`
+        : "";
 
     let form = "";
     if (manage && ctx.matchOpen) {
-      form = roster.length
-        ? matchFormHtml(meet, roster, byId)
+      form = roster.length || editingMatch
+        ? matchFormHtml(meet, roster, byId, editingMatch)
         : `<p class="hub-empty">Add players to the roster before recording results.</p>`;
     }
 
@@ -1029,23 +1155,54 @@
   function renderKudos(body, meet, roster, byId) {
     const uid = USER_ID();
     const givable = roster.filter((id) => id !== uid && byId[id]);
-    const givenCount = getKudosLog().filter((e) => e.meetId === meet.id).length;
+    const meetLogs = getKudosLog().filter((e) => e.meetId === meet.id);
+    const givenCount = meetLogs.length;
+    const canGive = canGiveKudos(meet, roster);
+
+    if (!canGive) {
+      const readOnlyRows = givable.map((id) => personRowHtml(id, meet, byId)).join("");
+      body.innerHTML = `
+        <div class="hub-section-head">
+          <span>Give kudos</span>
+          <span class="hub-section-sub">${givenCount} given this meet</span>
+        </div>
+        <p class="hub-kudos-hint">${escapeHtml(kudosBlockedReason(meet))}</p>
+        <section class="hub-card hub-list">${readOnlyRows || `<p class="hub-empty">No players to show.</p>`}</section>
+      `;
+      return;
+    }
+
+    if (ctx.expanded && !givable.includes(ctx.expanded)) {
+      ctx.expanded = null;
+    }
 
     const rows = givable
       .map((id) => {
         const p = byId[id];
         const isOpen = ctx.expanded === id;
+        const playerMeetCount = meetLogs.filter((e) => e.playerId === id).length;
         const categories = KUDOS_STATS.filter((s) => s.key !== "all")
           .map((stat) => {
-            const awarded = hasKudos(meet.id, id, stat.key);
+            const entry = findKudos(meet.id, id, stat.key);
+            const awarded = !!entry;
+            const mine = isOwnKudos(entry, uid);
+            const locked = awarded && !mine;
+            const giverName = locked && entry.by && byId[entry.by] ? byId[entry.by].name : "another player";
+            const titleAttr = locked
+              ? `Already awarded by ${escapeHtml(giverName)} (only they can undo it)`
+              : mine
+                ? "Tap to undo your kudos"
+                : "Give +1 kudos";
             return `
               <button type="button" class="hub-kudos-cat ${awarded ? "awarded" : ""}"
                 data-kudos-player="${id}" data-kudos-stat="${stat.key}"
+                ${locked ? 'disabled aria-disabled="true" data-kudos-locked="true" style="opacity:0.72;cursor:default;"' : ""}
+                title="${titleAttr}"
                 aria-pressed="${awarded}">
                 <span class="hub-kudos-cat-icon" aria-hidden="true">${stat.icon}</span>
                 <span class="hub-kudos-cat-label">${stat.label}</span>
                 <span class="hub-kudos-cat-count">${p.kudos[stat.key] || 0}</span>
-                <span class="hub-kudos-cat-state">${awarded ? "✓" : "+1"}</span>
+                <span class="hub-kudos-cat-state">${awarded ? "&#10003;" : "+1"}</span>
               </button>
             `;
           })
@@ -1057,7 +1214,7 @@
               ${avatarHtml(p, "hub-avatar-sm")}
               <div class="hub-person-body">
                 <div class="hub-person-name">${escapeHtml(p.name)}</div>
-                <div class="hub-person-sub">${escapeHtml(clubText(p))} · DUPR ${duprText(p)}</div>
+                <div class="hub-person-sub">${escapeHtml(clubText(p))} · DUPR ${duprText(p)}${playerMeetCount ? ` · ${playerMeetCount} this meet` : ""}</div>
               </div>
               <button type="button" class="hub-mini-btn ${isOpen ? "open" : ""}"
                 data-kudos-toggle="${id}" aria-expanded="${isOpen}">
@@ -1075,7 +1232,7 @@
         <span>Give kudos</span>
         <span class="hub-section-sub">${givenCount} given this meet</span>
       </div>
-      <p class="hub-kudos-hint">One +1 per player per category, per meet. Tap a category again to undo.</p>
+      <p class="hub-kudos-hint">One +1 per player per category, per meet. Tap a kudos you awarded to undo; dimmed awards were given by another player.</p>
       <section class="hub-card hub-list">${rows || `<p class="hub-empty">No players to give kudos to.</p>`}</section>
     `;
   }
@@ -1142,7 +1299,7 @@
       }
       ctx = {
         meet, threads, thread, activeTab: "details", expanded: null,
-        editing: false, matchOpen: false, cancelConfirmAt: 0,
+        editing: false, matchOpen: false, editingMatchId: null, cancelConfirmAt: 0,
         matchDeleteId: null, matchDeleteAt: 0
       };
       playersCache = loadState("players", RECLUB_DATA.players);
@@ -1181,7 +1338,7 @@
       }
       ctx = {
         meet, threads, thread, activeTab: "details", expanded: null,
-        editing: false, matchOpen: false, cancelConfirmAt: 0,
+        editing: false, matchOpen: false, editingMatchId: null, cancelConfirmAt: 0,
         matchDeleteId: null, matchDeleteAt: 0
       };
       await refreshContext();

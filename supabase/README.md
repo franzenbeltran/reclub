@@ -33,8 +33,13 @@ In Supabase SQL Editor, run these files in order:
 9. `supabase/migrations/0009_notifications.sql`
 10. `supabase/migrations/0010_clubs_venues.sql`
 11. `supabase/migrations/0011_notifications_hardening.sql`
+12. `supabase/migrations/0012_security_hardening.sql`
 
-`0002`, `0006`, `0007`, `0008`, `0009`, `0010`, and `0011` are idempotent
+> Note: Creating `0012_security_hardening.sql` locally does **not** apply it to your
+> hosted Supabase project. Run it in the Supabase SQL Editor (after `0001`–`0011`)
+> before relying on these database protections in production.
+
+`0002`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, and `0012` are idempotent
 (safe to re-run). `0008` adds the core tables to the
 `supabase_realtime` publication, marks incoming messages unread for
 recipients, and creates the waitlist-promotion triggers. `0009` creates the
@@ -45,6 +50,11 @@ actor. `0010` adds club profile fields, the `venues` table, the
 `0011` revokes client `EXECUTE` on `notify_player()` so notifications can only
 be written by triggers, and limits meet-update/match-result notifications to
 current participants.
+`0012` revokes direct client `EXECUTE` on `promote_next_waiter(text)`, limits
+`ensure_meet_thread(text)` and `ensure_direct_thread(text)` to `authenticated`,
+restricts `kudos` deletion to the original giver (`given_by = current_player_id()`),
+and requires both giver and recipient to be eligible joined participants (or
+organizer) of a non-cancelled meet when inserting kudos.
 `0006` adds the
 organizer-only payment trigger, the meet-capacity trigger, profile field
 protection, and the `ensure_meet_thread` RPC used by the Meet Hub chat.
@@ -53,8 +63,8 @@ protection, and the `ensure_meet_thread` RPC used by the Meet Hub chat.
 editable profile fields.
 
 > Re-run order matters: `0002` drops and recreates the core policies. If you
-> re-run `0002` later, run `0007` again afterwards so the delete-own-post
-> policy is restored.
+> re-run `0002` later, run `0007` and `0012` again afterwards so the
+> delete-own-post policy and hardened kudos policies are restored.
 
 ## 4. Enable auth flow
 - In **Authentication > URL Configuration** set:
@@ -142,4 +152,42 @@ With two real accounts:
 3. Confirm account A (the actor) receives nothing.
 4. Join a meet with B, leave it, then edit the meet with A; B must not be notified.
 5. Call `/rest/v1/rpc/notify_player` while signed in; it must return a permission error.
+
+### Verifying `0012` (after applying locally-created migration to hosted Supabase)
+
+```sql
+-- Should return 0: no client role may execute promote_next_waiter directly.
+select count(*) from information_schema.routine_privileges
+where routine_schema = 'public'
+  and routine_name = 'promote_next_waiter'
+  and grantee in ('PUBLIC', 'anon', 'authenticated');
+
+-- Should return only 'authenticated' for thread RPCs (no PUBLIC or anon).
+select routine_name, grantee, privilege_type
+from information_schema.routine_privileges
+where routine_schema = 'public'
+  and routine_name in ('ensure_meet_thread', 'ensure_direct_thread')
+  and grantee in ('PUBLIC', 'anon', 'authenticated')
+order by routine_name, grantee;
+
+-- Inspect hardened kudos policies.
+select policyname, cmd, roles, qual, with_check
+from pg_policies
+where schemaname = 'public'
+  and tablename = 'kudos'
+order by policyname;
+```
+
+With two real accounts (plus a third non-participant account):
+
+1. **Waitlist RPC restriction & trigger continuity:**
+   - Call `/rest/v1/rpc/promote_next_waiter` as `anon` and as signed-in account A; both must return a permission error.
+   - Fill a meet to `max_players`, waitlist account B, then have a joined player leave (or have the organizer raise `max_players`); confirm account B is still promoted automatically and receives the waitlist promotion notification.
+2. **Giver-only Kudos undo:**
+   - Have both account A and account B join an open meet.
+   - Account A gives kudos (e.g. `driving`) to a third joined player (or A gives to B and B inspects another player). Any other joined user must see that category as already awarded and non-undoable, while direct `DELETE` on `kudos` from another user's session must delete `0` rows.
+   - Account A taps their own `✓` to undo; confirm the row is deleted and player counts decrease.
+3. **Participant-only Kudos insertion:**
+   - As account C (not joined, waitlisted, or after leaving the meet), open Meet Hub → Kudos: no interactive `+1 Kudos` controls should appear, and a direct PostgREST `INSERT` into `public.kudos` must fail with an RLS error (`42501`).
+   - Confirm self-kudos (`player_id = given_by`) and kudos on a `cancelled` meet are also rejected by RLS.
 - Organizer-only writes are enforced by RLS/triggers as well as the UI: only the organizer can edit/cancel a meet, change payment status, or add/delete match results.
