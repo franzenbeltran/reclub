@@ -1,0 +1,17 @@
+{
+  "name": "reclub-web-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static Reclub web app with demo mode, Supabase mode, and automated tests.",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test --project=e2e",
+    "test:responsive": "playwright test --project=responsive"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "jsdom": "^26.1.0",
+    "vitest": "^3.2.4"
+  }
+}

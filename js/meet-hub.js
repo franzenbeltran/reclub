@@ -831,7 +831,15 @@
     players.forEach((p) => (byId[p.id] = p));
     const roster = buildRoster(meet);
 
-    document.getElementById("meet-hub-club").textContent = meet.club || "";
+    const clubId = resolveClubId(meet);
+    const clubEl = document.getElementById("meet-hub-club");
+    if (clubEl) {
+      if (clubId && meet.club) {
+        clubEl.innerHTML = `<a class="meet-hub-club-link" href="club.html?id=${encodeURIComponent(clubId)}">${escapeHtml(meet.club)}</a>`;
+      } else {
+        clubEl.textContent = meet.club || "";
+      }
+    }
     document.getElementById("meet-hub-title").textContent = meet.title || "Meet";
 
     const status = statusInfo(meet);
@@ -877,6 +885,20 @@
     return (player && player.club) || "No club yet";
   }
 
+  function resolveClubId(meet) {
+    if (!meet) return null;
+    if (meet.clubId) return meet.clubId;
+    const name = String(meet.club || "").trim().toLowerCase();
+    if (name) {
+      const byName = (RECLUB_DATA.clubs || []).find(
+        (c) => String(c.name || "").trim().toLowerCase() === name
+      );
+      if (byName) return byName.id;
+    }
+    const venue = (RECLUB_DATA.venues || []).find((v) => v.id === meet.venueId);
+    return venue ? venue.clubId || null : null;
+  }
+
   function avatarHtml(player, sizeClass) {
     return `<span class="hub-avatar ${sizeClass || ""}" style="background:${safeColor(player.avatarColor)};">${escapeHtml(
       player.initials
@@ -907,7 +929,7 @@
         <div class="hub-detail-grid">
           <div class="hub-detail-item"><span>Date</span><strong>${escapeHtml(meta.dateLabel || "—")}</strong></div>
           <div class="hub-detail-item"><span>Time</span><strong>${escapeHtml(meta.time || "—")}</strong></div>
-          <div class="hub-detail-item"><span>Venue</span><strong>${escapeHtml(meta.venue || "—")}</strong></div>
+          <div class="hub-detail-item"><span>Venue</span><strong>${meet.venueId ? `<a class="hub-venue-link" href="venue.html?id=${encodeURIComponent(meet.venueId)}">${escapeHtml(meta.venue || "Venue")}</a>` : escapeHtml(meta.venue || "—")}</strong></div>
           <div class="hub-detail-item"><span>Sport</span><strong>${escapeHtml(meet.sport || "Pickleball")}</strong></div>
           <div class="hub-detail-item"><span>Fee</span><strong>${money(meta.fee)} / player</strong></div>
           <div class="hub-detail-item"><span>Players</span><strong>${escapeHtml(playersLabel)}</strong></div>
@@ -1286,7 +1308,7 @@
       const past = (RECLUB_DATA.pastMeets || []).find((m) => m.id === meetId);
       const stored = loadState("meets", RECLUB_DATA.meets).find((m) => m.id === meetId);
       const meet = past ? { ...past } : stored ? { ...stored } : null;
-      if (!meet) return;
+      if (!meet) return false;
       const savedMatches = loadState("meetMatches", {});
       meet.matches = savedMatches[meet.id] || meet.matches || [];
       ensureMarkup();
@@ -1309,13 +1331,13 @@
       overlay.classList.add("open");
       const body = document.getElementById("meet-hub-body");
       if (body) body.scrollTop = 0;
-      return;
+      return true;
     }
 
     // Supabase mode
     return (async () => {
       const meet = await findMeet(meetId);
-      if (!meet) return;
+      if (!meet) return false;
       ensureMarkup();
       let threads = await window.DB.listThreads();
       let thread = threads.find((t) => t.meetId === meet.id) || null;
@@ -1349,7 +1371,11 @@
 
       const live = debounce(() => refreshLive(), 220);
       window.DB.subscribeToMeet(meet.id, thread ? thread.id : null, live);
-    })().catch(reportError);
+      return true;
+    })().catch((e) => {
+      reportError(e);
+      return false;
+    });
   }
 
   function close() {

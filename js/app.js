@@ -50,6 +50,10 @@ async function bootReclubApp() {
   } else if (page === "club") {
     initReclubNav("discover");
     await initClubPage();
+  } else if (page === "venue") {
+    document.querySelector('.app-shell')?.classList.add('has-nav');
+    initReclubNav("discover");
+    await initVenuePage();
   }
 }
 
@@ -58,6 +62,10 @@ if (document.readyState !== "loading") bootReclubApp();
 
 function currentUser() {
   return window.DB?.state.currentPlayer || RECLUB_DATA.user;
+}
+
+function clubHref(clubId) {
+  return clubId ? "club.html?id=" + encodeURIComponent(clubId) : "";
 }
 
 /* ---------------- HOME / DASHBOARD ---------------- */
@@ -180,6 +188,28 @@ async function initFeedPage() {
   const commentModal = document.getElementById("comment-modal");
   let activeCommentPostId = null;
   let sendingComment = false;
+  const clubsByName = new Map();
+  let clubsLoaded = false;
+
+  async function loadClubs() {
+    if (clubsLoaded) return;
+    try {
+      const clubs = await window.DB.listClubs();
+      (clubs || []).forEach((club) => {
+        if (club && club.name) clubsByName.set(String(club.name).trim().toLowerCase(), club);
+      });
+    } catch (e) {
+      console.error("Could not load clubs for feed links", e);
+    }
+    clubsLoaded = true;
+  }
+
+  function feedClubId(post) {
+    if (post && post.clubId) return post.clubId;
+    if (!post || !post.club) return null;
+    const club = clubsByName.get(String(post.club).trim().toLowerCase());
+    return club ? club.id : null;
+  }
 
   async function load() {
     try { posts = await window.DB.listFeed(); }
@@ -187,7 +217,7 @@ async function initFeedPage() {
   }
 
   async function renderFeed() {
-    await load();
+    await Promise.all([load(), loadClubs()]);
     if (!posts.length) {
       feedList.innerHTML = `
         <div class="page-empty">
@@ -197,7 +227,14 @@ async function initFeedPage() {
       return;
     }
     const myId = window.DB?.state.currentPlayer?.id || (window.DB?.isSupabase() ? null : "p-6");
-    feedList.innerHTML = posts.map((post) => `
+    feedList.innerHTML = posts.map((post) => {
+      const clubId = feedClubId(post);
+      const embedded = post.embeddedMeet || null;
+      const embeddedId = embedded && (embedded.id || embedded.meetId);
+      const embeddedHref = embeddedId
+        ? "discover.html?meet=" + encodeURIComponent(embeddedId)
+        : "discover.html";
+      return `
       <article class="feed-card">
         <div class="feed-card-header">
           <div class="feed-author-wrap">
@@ -206,7 +243,9 @@ async function initFeedPage() {
               <span class="club-avatar-sub">${escapeHtml((post.author||"U").charAt(0).toUpperCase())}</span>
             </div>
             <div>
-              <div class="feed-club-name">${escapeHtml(post.club)}</div>
+              ${clubId
+                ? `<a class="feed-club-name feed-club-link" href="${clubHref(clubId)}">${escapeHtml(post.club)}</a>`
+                : `<div class="feed-club-name">${escapeHtml(post.club)}</div>`}
               <div class="feed-meta">${escapeHtml(post.author)} · ${escapeHtml(post.time)}</div>
               ${post.isAnnouncement ? `<div class="announcement-tag">📣 Announcement</div>` : ""}
             </div>
@@ -217,19 +256,19 @@ async function initFeedPage() {
         </div>
         <h2 class="feed-post-title">${escapeHtml(post.title)}</h2>
         <p class="feed-post-body">${escapeHtml(post.body)}${post.rsvpLink ? `\n\nRSVP: <a href="discover.html" class="feed-link">${escapeHtml(post.rsvpLink)}</a>` : ""}</p>
-        ${post.embeddedMeet ? `
-          <div class="embedded-meet" onclick="window.location.href='discover.html'">
+        ${embedded ? `
+          <div class="embedded-meet" data-embedded-href="${escapeHtml(embeddedHref)}">
             <div class="embedded-date-box">
               <span>🏓</span>
-              <div class="embedded-date-day">${escapeHtml(post.embeddedMeet.day || '')}</div>
-              <div class="embedded-date-day">${escapeHtml(post.embeddedMeet.date || '')}</div>
-              <div class="embedded-date-time">${escapeHtml(post.embeddedMeet.time || '')}</div>
+              <div class="embedded-date-day">${escapeHtml(embedded.day || '')}</div>
+              <div class="embedded-date-day">${escapeHtml(embedded.date || '')}</div>
+              <div class="embedded-date-time">${escapeHtml(embedded.time || '')}</div>
             </div>
             <div class="embedded-meet-info">
-              <div><span class="ended-pill">${escapeHtml(post.embeddedMeet.status || '')}</span> <span class="embedded-club-label">${escapeHtml(post.embeddedMeet.club || '')}</span></div>
-              <div class="embedded-meet-title">${escapeHtml(post.embeddedMeet.title || '')}</div>
-              <div class="embedded-meet-loc">📍 ${escapeHtml(post.embeddedMeet.location || '')}</div>
-              <div class="avatar-stack"><span>${escapeHtml(post.embeddedMeet.count || '')} ·</span><div class="avatar-dots"><span class="avatar-dot" style="background:#ef4444;">G</span><span class="avatar-dot" style="background:#3b82f6;">J</span><span class="avatar-dot" style="background:#10b981;">C</span><span class="avatar-dot" style="background:#6366f1;">H</span></div><span>${escapeHtml(post.embeddedMeet.extra || '')}</span></div>
+              <div><span class="ended-pill">${escapeHtml(embedded.status || '')}</span> <span class="embedded-club-label">${clubId ? `<a class="feed-club-link" href="${clubHref(clubId)}">${escapeHtml(embedded.club || '')}</a>` : escapeHtml(embedded.club || '')}</span></div>
+              <div class="embedded-meet-title">${escapeHtml(embedded.title || '')}</div>
+              <div class="embedded-meet-loc">📍 ${escapeHtml(embedded.location || '')}</div>
+              <div class="avatar-stack"><span>${escapeHtml(embedded.count || '')} ·</span><div class="avatar-dots"><span class="avatar-dot" style="background:#ef4444;">G</span><span class="avatar-dot" style="background:#3b82f6;">J</span><span class="avatar-dot" style="background:#10b981;">C</span><span class="avatar-dot" style="background:#6366f1;">H</span></div><span>${escapeHtml(embedded.extra || '')}</span></div>
             </div>
           </div>` : ""}
         <div class="feed-actions">
@@ -240,7 +279,15 @@ async function initFeedPage() {
             <span>💬</span><span>Comment${post.comments.length ? ` (${post.comments.length})` : ""}</span>
           </button>
         </div>
-      </article>`).join("");
+      </article>`;
+    }).join("");
+
+    feedList.querySelectorAll("[data-embedded-href]").forEach((card) => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
+        location.href = card.dataset.embeddedHref;
+      });
+    });
 
     feedList.querySelectorAll("[data-react]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -278,7 +325,7 @@ async function initFeedPage() {
   async function openComments() {
     await load();
     const post = posts.find((p) => p.id === activeCommentPostId);
-    if (!post) return;
+    if (!post) return false;
     const listEl = document.getElementById("comments-list");
     listEl.innerHTML = post.comments.length
       ? post.comments.map((c) => `
@@ -288,6 +335,7 @@ async function initFeedPage() {
       </div>`).join("")
       : `<p class="comments-empty">No comments yet. Start the conversation.</p>`;
     commentModal.classList.add("open");
+    return true;
   }
 
   const composeError = document.getElementById("compose-error");
@@ -328,7 +376,8 @@ async function initFeedPage() {
     const club = u.club || (isReal ? "Reclub Community" : "Mad Lads Pickleball");
     const badgeSource = isReal ? club : "Mad Lads";
     const clubBadge = badgeSource.split(/\s+/).slice(0, 2).join(" ").toUpperCase().slice(0, 12);
-    const post = { id: "post-" + Date.now(), authorId: u.id || (isReal ? null : "p-6"), club, clubBadge, author: (u.name || "User").split(" ")[0], time: "Just now", isAnnouncement: false, title, body, rsvpLink: "", embeddedMeet: null, reacted: false, reactCount: 0, comments: [] };
+    const clubId = feedClubId({ club }) || u.clubId || null;
+    const post = { id: "post-" + Date.now(), authorId: u.id || (isReal ? null : "p-6"), clubId, club, clubBadge, author: (u.name || "User").split(" ")[0], time: "Just now", isAnnouncement: false, title, body, rsvpLink: "", embeddedMeet: null, reacted: false, reactCount: 0, comments: [] };
     try {
       await window.DB.createFeedPost(post);
       document.getElementById("new-post-title").value = "";
@@ -385,9 +434,14 @@ async function initFeedPage() {
 
   // Notification deep link: feed.html?post=<id>
   const linkedPost = new URLSearchParams(location.search).get("post");
-  if (linkedPost && posts.some((p) => p.id === linkedPost)) {
-    activeCommentPostId = linkedPost;
-    await openComments();
+  if (linkedPost) {
+    if (posts.some((p) => p.id === linkedPost)) {
+      activeCommentPostId = linkedPost;
+      const opened = await openComments();
+      if (opened && window.ReclubUrl) window.ReclubUrl.removeParam("post");
+    } else {
+      showToast("That post could not be found.", "error");
+    }
   }
 }
 
@@ -499,12 +553,13 @@ async function initInboxPage() {
   async function openChat() {
     await loadThreads();
     const thread = threads.find((t) => t.id === activeThreadId);
-    if (!thread) return;
+    if (!thread) return false;
     if (thread.unread) await window.DB.markThreadRead(thread.id);
     const messages = await window.DB.getThreadMessages(thread.id);
     chatModal.classList.add("open");
     paintChat(thread, messages);
     await renderInbox();
+    return true;
   }
 
   filterCards.forEach((card) => {
@@ -637,12 +692,16 @@ async function initInboxPage() {
   if (linkedThread) {
     const thread = threads.find((t) => t.id === linkedThread);
     if (thread) {
+      let opened = false;
       if (thread.meetId && window.MeetHub) {
-        window.MeetHub.open(thread.meetId);
+        opened = (await window.MeetHub.open(thread.meetId)) !== false;
       } else {
         activeThreadId = thread.id;
-        await openChat();
+        opened = await openChat();
       }
+      if (opened && window.ReclubUrl) window.ReclubUrl.removeParam("thread");
+    } else {
+      showToast("That conversation could not be found.", "error");
     }
   }
 }
@@ -650,7 +709,9 @@ async function initInboxPage() {
 /* ---------------- DISCOVER / MEETS ---------------- */
 async function initDiscoverPage() {
   let meets = [];
-  const urlDate = new URLSearchParams(location.search).get("date");
+  const initialParams = new URLSearchParams(location.search);
+  const urlDate = initialParams.get("date");
+  const urlVenue = initialParams.get("venue");
   let activeDate = (urlDate && RECLUB_DATA.discoverDates.some((d) => d.id === urlDate))
     ? urlDate
     : (RECLUB_DATA.discoverDates[0] && RECLUB_DATA.discoverDates[0].id) || "d0";
@@ -661,11 +722,15 @@ async function initDiscoverPage() {
   let availableOnly = false;
   let meetsLoaded = false;
   let searchTimer = null;
+  let venueFilterId = urlVenue || null;
+  let venueFilterVenue = null;
+  let venueFilterInvalid = false;
   const collapsedGroups = new Set();
   let mapMode = false;
   let map = null;
   let markerLayer = null;
   let lastFilteredMeets = [];
+  let mapResizeTimer = null;
 
   const dateStrip = document.getElementById("date-strip");
   const meetsContainer = document.getElementById("meets-container");
@@ -679,6 +744,10 @@ async function initDiscoverPage() {
   const mapEl = document.getElementById("discover-map");
   const mapFallback = document.getElementById("discover-map-fallback");
   const mapBtn = document.getElementById("map-view-btn");
+  const mapRecenterBtn = document.getElementById("map-recenter-btn");
+  const venueFilterBar = document.getElementById("venue-filter-bar");
+  const venueFilterName = document.getElementById("venue-filter-name");
+  const venueFilterClear = document.getElementById("venue-filter-clear");
 
   async function loadMeets(force) {
     if (meetsLoaded && !force) return;
@@ -690,6 +759,58 @@ async function initDiscoverPage() {
       showToast("Could not load meets right now.", "error");
     }
     meetsLoaded = true;
+  }
+
+  async function loadVenueFilter() {
+    if (!venueFilterId) return;
+    try {
+      const venues = await window.DB.listVenues();
+      venueFilterVenue = (venues || []).find((v) => v.id === venueFilterId) || null;
+      venueFilterInvalid = !venueFilterVenue;
+    } catch (e) {
+      console.error("Could not load the selected venue", e);
+      venueFilterVenue = null;
+      venueFilterInvalid = true;
+    }
+    renderVenueFilter();
+  }
+
+  function renderVenueFilter() {
+    if (!venueFilterBar) return;
+    if (!venueFilterId) {
+      venueFilterBar.hidden = true;
+      return;
+    }
+    venueFilterBar.hidden = false;
+    const label = venueFilterVenue
+      ? venueFilterVenue.name
+      : venueFilterInvalid
+        ? "Unknown venue"
+        : venueFilterId;
+    if (venueFilterName) venueFilterName.textContent = label;
+    if (venueFilterClear) venueFilterClear.textContent = "Clear venue";
+  }
+
+  function matchesVenue(meet) {
+    if (!venueFilterId) return true;
+    if (!venueFilterVenue) return false;
+    if (meet.venueId && meet.venueId === venueFilterVenue.id) return true;
+    const norm = (value) => String(value || "").trim().toLowerCase();
+    const target = norm(venueFilterVenue.name);
+    return (
+      (!!target && norm(meet.venueName) === target) ||
+      (!!target && norm(meet.venue) === target) ||
+      (!!target && norm(meet.location) === target)
+    );
+  }
+
+  function clearVenueFilter() {
+    venueFilterId = null;
+    venueFilterVenue = null;
+    venueFilterInvalid = false;
+    renderVenueFilter();
+    if (window.ReclubUrl) window.ReclubUrl.removeParam("venue");
+    renderMeets();
   }
 
   function renderDates() {
@@ -710,6 +831,11 @@ async function initDiscoverPage() {
 
   function getCapClass(m) { if (!m.max) return "cap-open"; if (m.joined >= m.max) return "cap-full"; if (m.joined / m.max >= 0.85) return "cap-almost"; return "cap-open"; }
   function distanceKm(m) { return parseFloat(m.distance) || 0; }
+  function mapCoord(value) {
+    if (value === null || value === undefined || value === "") return NaN;
+    const num = Number(value);
+    return Number.isFinite(num) ? num : NaN;
+  }
 
   function ensureMap() {
     if (map) return true;
@@ -772,42 +898,64 @@ async function initDiscoverPage() {
     if (mapEl) mapEl.hidden = false;
     markerLayer.clearLayers();
 
+    // Group meets at effectively the same coordinates so one marker can stand
+    // for several meets instead of scattering slightly nudged fake pins.
+    const groups = window.ReclubMap
+      ? window.ReclubMap.groupMeetsByLocation(filtered || [])
+      : [{ lat: 0, lng: 0, meets: filtered || [] }];
     const points = [];
-    const duplicates = {};
-    (filtered || []).forEach((m) => {
-      const lat = Number(m.lat);
-      const lng = Number(m.lng);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-      const key = lat.toFixed(3) + "," + lng.toFixed(3);
-      duplicates[key] = (duplicates[key] || 0) + 1;
-      const index = duplicates[key] - 1;
-      const radius = index === 0 ? 0 : 0.0007 * index;
-      const angle = index * 2.4;
-      const point = [lat + Math.sin(angle) * radius, lng + Math.cos(angle) * radius];
+    let groupedCount = 0;
 
+    groups.forEach((group) => {
+      if (!group.meets || !group.meets.length) return;
+      if (group.meets.length > 1) groupedCount += group.meets.length;
+      const point = [group.lat, group.lng];
       const marker = window.L.marker(point).addTo(markerLayer);
-      marker.bindTooltip(m.title, { direction: "top", offset: [0, -8] });
+      const first = group.meets[0];
+      marker.bindTooltip(
+        group.meets.length > 1 ? `${group.meets.length} meets here` : (first.title || "Meet"),
+        { direction: "top", offset: [0, -8] }
+      );
 
       const popup = document.createElement("div");
       popup.className = "map-popup";
-      popup.innerHTML = `
-        <div class="map-popup-club">${escapeHtml(m.club || "")}</div>
-        <div class="map-popup-title">${escapeHtml(m.title || "Meet")}</div>
-        <div class="map-popup-meta">📍 ${escapeHtml(m.venueName || m.venue || m.location || "")}</div>
-        <div class="map-popup-meta">🕒 ${escapeHtml(m.timeGroup || m.time || "")} · ${m.joined}/${m.max || "∞"} players</div>`;
-      const openBtn = document.createElement("button");
-      openBtn.type = "button";
-      openBtn.className = "map-popup-btn";
-      openBtn.textContent = "View meet";
-      openBtn.addEventListener("click", () => {
-        if (map) map.closePopup();
-        selectedMeetId = m.id;
-        openMeetModal();
+      popup.innerHTML = group.meets.length > 1
+        ? `<div class="map-popup-club">📍 ${group.meets.length} meets at this venue</div>`
+        : `<div class="map-popup-club">${escapeHtml(first.club || "")}</div>
+           <div class="map-popup-title">${escapeHtml(first.title || "Meet")}</div>
+           <div class="map-popup-meta">📍 ${escapeHtml(first.venueName || first.venue || first.location || "")}</div>
+           <div class="map-popup-meta">🕒 ${escapeHtml(first.timeGroup || first.time || "")} · ${first.joined}/${first.max || "∞"} players</div>`;
+
+      group.meets.forEach((m, index) => {
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "map-popup-btn";
+        openBtn.textContent = group.meets.length > 1
+          ? `${m.title || "Meet"} · ${m.timeGroup || m.time || ""}`
+          : "View meet";
+        openBtn.addEventListener("click", () => {
+          if (map) map.closePopup();
+          selectedMeetId = m.id;
+          openMeetModal();
+        });
+        popup.appendChild(openBtn);
+        if (group.meets.length > 1 && index < group.meets.length - 1) {
+          const gap = document.createElement("div");
+          gap.className = "map-popup-gap";
+          popup.appendChild(gap);
+        }
       });
-      popup.appendChild(openBtn);
+
       marker.bindPopup(popup);
       points.push(point);
     });
+
+    const legend = document.getElementById("map-legend-count");
+    if (legend) {
+      legend.textContent = groupedCount
+        ? `${points.length} pins · ${groupedCount} meets grouped`
+        : `${points.length} pin${points.length === 1 ? "" : "s"}`;
+    }
 
     if (points.length) {
       map.fitBounds(points, { padding: [26, 26], maxZoom: 14 });
@@ -816,8 +964,22 @@ async function initDiscoverPage() {
       // 0010_clubs_venues.sql has run). Show the readable list instead.
       showMapFallback(filtered);
     } else {
-      map.setView([10.3157, 123.8854], 12);
+      recenterMap();
     }
+  }
+
+  function recenterMap() {
+    const center = window.ReclubMap ? window.ReclubMap.DEFAULT_CENTER : { lat: 10.3157, lng: 123.8854, zoom: 12 };
+    if (!map) {
+      if (mapMode) renderMap(lastFilteredMeets);
+      return;
+    }
+    const points = (lastFilteredMeets || [])
+      .map((m) => [mapCoord(m.lat), mapCoord(m.lng)])
+      .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng));
+    if (points.length) map.fitBounds(points, { padding: [26, 26], maxZoom: 14 });
+    else map.setView([center.lat, center.lng], center.zoom);
+    map.invalidateSize();
   }
 
   function setMapMode(next) {
@@ -846,7 +1008,8 @@ async function initDiscoverPage() {
       const matchDistance = distanceKm(m) <= maxDistance;
       const matchSport = !sportFilter || m.sport === sportFilter;
       const matchAvailability = !availableOnly || !m.max || m.joined < m.max;
-      return matchDate && matchQuery && matchDistance && matchSport && matchAvailability;
+      const matchVenue = matchesVenue(m);
+      return matchDate && matchQuery && matchDistance && matchSport && matchAvailability && matchVenue;
     });
 
     lastFilteredMeets = filtered;
@@ -960,6 +1123,22 @@ async function initDiscoverPage() {
     mapBtn.addEventListener("click", () => setMapMode(!mapMode));
   }
 
+  if (mapRecenterBtn) {
+    mapRecenterBtn.addEventListener("click", () => recenterMap());
+  }
+
+  if (venueFilterClear) {
+    venueFilterClear.addEventListener("click", clearVenueFilter);
+  }
+
+  if (mapView) {
+    window.addEventListener("resize", () => {
+      if (!mapMode) return;
+      clearTimeout(mapResizeTimer);
+      mapResizeTimer = setTimeout(() => { if (map) map.invalidateSize(); }, 150);
+    });
+  }
+
   const liveDiscover = debounce(async () => {
     await loadMeets(true);
     await renderMeets();
@@ -974,16 +1153,22 @@ async function initDiscoverPage() {
 
   meetsContainer.innerHTML = `<p class="page-loading">Loading meets…</p>`;
   renderDates();
+  await loadVenueFilter();
   await renderMeets();
 
   // Notification deep link: discover.html?meet=<id>. Meet Hub can open past
   // meets too, so let it resolve the id rather than requiring a discover row.
-  const linkedMeet = new URLSearchParams(location.search).get("meet");
+  const linkedMeet = initialParams.get("meet");
   if (linkedMeet) {
-    if (window.MeetHub) window.MeetHub.open(linkedMeet);
-    else if (meets.some((m) => m.id === linkedMeet)) {
+    if (window.MeetHub) {
+      const opened = Promise.resolve(window.MeetHub.open(linkedMeet));
+      opened.then((ok) => {
+        if (ok !== false && window.ReclubUrl) window.ReclubUrl.removeParam("meet");
+      });
+    } else if (meets.some((m) => m.id === linkedMeet)) {
       selectedMeetId = linkedMeet;
       await openMeetModal();
+      if (window.ReclubUrl) window.ReclubUrl.removeParam("meet");
     }
   }
 }

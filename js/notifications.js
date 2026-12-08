@@ -14,6 +14,9 @@
     meet_cancel: "⚠️",
     match: "🏓",
     waitlist: "🎟️",
+    participant_join: "🙋",
+    participant_leave: "👋",
+    club_announcement: "📣",
     invite: "✉️",
     system: "🔔"
   };

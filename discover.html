@@ -36,9 +36,18 @@
     </nav>
 
     <section class="date-strip" id="date-strip"></section>
+    <div class="venue-filter-bar" id="venue-filter-bar" hidden>
+      <span class="venue-filter-label">Venue: <strong id="venue-filter-name"></strong></span>
+      <button type="button" class="venue-filter-clear" id="venue-filter-clear">Clear venue</button>
+    </div>
     <div id="meets-container"></div>
     <section class="discover-map-view" id="discover-map-view" hidden aria-label="Map of meets">
       <div class="discover-map" id="discover-map"></div>
+      <div class="map-legend" id="map-legend">
+        <span class="map-legend-title">Map</span>
+        <span class="map-legend-count" id="map-legend-count"></span>
+        <button type="button" class="map-recenter-btn" id="map-recenter-btn" title="Recenter map" aria-label="Recenter map">⤢ Recenter</button>
+      </div>
       <p class="map-tile-note" id="map-tile-note" hidden>Map tiles could not load. The venue markers may still be visible.</p>
       <div class="discover-map-fallback" id="discover-map-fallback" hidden></div>
     </section>
@@ -81,6 +90,8 @@
   <script src="js/supabase-config.js"></script>
   <script src="js/data.js"></script>
   <script src="js/db.js"></script>
+  <script src="js/url.js"></script>
+  <script src="js/map-utils.js"></script>
   <script src="js/auth-guard.js"></script>
   <script src="js/notifications.js"></script>
   <script src="js/nav.js"></script>

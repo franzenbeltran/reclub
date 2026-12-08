@@ -47,6 +47,17 @@
   text-transform: uppercase;
 }
 
+a.meet-hub-club-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.meet-hub-club-link:hover,
+a.meet-hub-club-link:focus-visible {
+  color: var(--reclub-blue);
+  text-decoration: underline;
+}
+
 .meet-hub-title {
   font-size: 19px;
   font-weight: 800;
@@ -180,6 +191,16 @@
   font-size: 14px;
   font-weight: 800;
   color: var(--text-primary);
+}
+
+.hub-venue-link {
+  color: var(--reclub-blue);
+  text-decoration: none;
+}
+
+.hub-venue-link:hover,
+.hub-venue-link:focus-visible {
+  text-decoration: underline;
 }
 
 .hub-description {

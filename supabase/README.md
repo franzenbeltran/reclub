@@ -34,13 +34,20 @@ In Supabase SQL Editor, run these files in order:
 10. `supabase/migrations/0010_clubs_venues.sql`
 11. `supabase/migrations/0011_notifications_hardening.sql`
 12. `supabase/migrations/0012_security_hardening.sql`
+13. `supabase/migrations/0013_club_members.sql`
+14. `supabase/migrations/0014_notifications_extra.sql`
 
-> Note: Creating `0012_security_hardening.sql` locally does **not** apply it to your
-> hosted Supabase project. Run it in the Supabase SQL Editor (after `0001`–`0011`)
-> before relying on these database protections in production.
+> Note: Creating `0012_security_hardening.sql`, `0013_club_members.sql`, or
+> `0014_notifications_extra.sql` locally does **not** apply them to your hosted
+> Supabase project. Run them in the Supabase SQL Editor in order before relying
+> on these database protections in production. Until `0013` runs, real-mode
+> club membership is unavailable; the app falls back to the player's primary
+> club only. Until `0014` runs, organizer join/leave and club-announcement
+> notifications are unavailable, and announcement authors are only
+> author-checked rather than required to be club members.
 
-`0002`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, and `0012` are idempotent
-(safe to re-run). `0008` adds the core tables to the
+`0002`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, and `0014`
+are idempotent (safe to re-run). `0008` adds the core tables to the
 `supabase_realtime` publication, marks incoming messages unread for
 recipients, and creates the waitlist-promotion triggers. `0009` creates the
 `notifications` table, its RLS policies, realtime publication entry, and the
@@ -55,6 +62,12 @@ current participants.
 restricts `kudos` deletion to the original giver (`given_by = current_player_id()`),
 and requires both giver and recipient to be eligible joined participants (or
 organizer) of a non-cancelled meet when inserting kudos.
+`0013` creates `club_members` with a primary-club backfill, directory reads,
+self-service join/leave RLS, and Realtime. `0014` extends meet-update
+notifications to fee/sport/tag/venue/club changes, adds organizer
+join/waitlist/leave notifications, notifies club members about
+announcements, and tightens the `feed_posts` insert policy so only explicit
+club members can publish announcements for that club.
 `0006` adds the
 organizer-only payment trigger, the meet-capacity trigger, profile field
 protection, and the `ensure_meet_thread` RPC used by the Meet Hub chat.
@@ -63,8 +76,9 @@ protection, and the `ensure_meet_thread` RPC used by the Meet Hub chat.
 editable profile fields.
 
 > Re-run order matters: `0002` drops and recreates the core policies. If you
-> re-run `0002` later, run `0007` and `0012` again afterwards so the
-> delete-own-post policy and hardened kudos policies are restored.
+> re-run `0002` later, run `0007`, `0012`, and `0014` again afterwards so the
+> delete-own-post policy, hardened kudos policies, and club-announcement insert
+> policy are restored.
 
 ## 4. Enable auth flow
 - In **Authentication > URL Configuration** set:
@@ -126,6 +140,8 @@ The redirect target is not allow-listed. Set Site URL and Redirect URLs under
 - `0008_live.sql` promotes the earliest waitlisted player automatically when a joined player leaves or the organizer raises `max_players`. The `promote_waitlist` and `top_up_waitlist` triggers run as definer functions with a `pg_trigger_depth()` guard so the promotion update cannot loop.
 - Realtime requires the table SELECT policies from `0002_rls.sql`; the app subscribes with the signed-in user's session. If live updates do not appear, confirm `0008` ran and that Realtime is enabled for the project. `0009` publishes `notifications` and `0010` publishes `clubs`/`venues` for live badges and directory updates.
 - Notification rows are written by triggers in `0009`, never by client inserts. Each trigger uses `notify_player()`, which skips the actor and null targets. Clients can only select/update/delete their own rows through RLS. `0011` revokes client `EXECUTE` on `notify_player()` so it cannot be called through PostgREST.
+- Club membership lives in `public.club_members` after `0013`. Reads are public to signed-in and anonymous visitors; inserts/deletes are restricted to `player_id = current_player_id()`. Meet participation is not membership.
+- Club announcements are authorized at insert time: `0014` replaces `feed_posts_insert_self` so an announcement must have a non-null `club_id` and an explicit `club_members` row for the author. Ordinary non-announcement posts remain available to any authenticated player.
 - If the Discover map loads but pins are missing, confirm `0010` ran so `meets.venue_id` exists and is populated, and that the venue rows have `lat`/`lng` values.
 
 ### Verifying `0011`
@@ -140,7 +156,9 @@ where routine_schema = 'public'
   and routine_name = 'notify_player'
   and grantee in ('PUBLIC', 'anon', 'authenticated');
 
--- Should return 0: people who left the meet keep a row but are not notified.
+-- Departed participants are expected to keep their row for history. This count
+-- is informational and is NOT required to be 0. Notification triggers filter
+-- on (is_joined or is_waitlisted), so departed rows receive nothing.
 select count(*) from public.meet_participants
 where not is_joined and not is_waitlisted;
 ```
@@ -191,3 +209,35 @@ With two real accounts (plus a third non-participant account):
    - As account C (not joined, waitlisted, or after leaving the meet), open Meet Hub → Kudos: no interactive `+1 Kudos` controls should appear, and a direct PostgREST `INSERT` into `public.kudos` must fail with an RLS error (`42501`).
    - Confirm self-kudos (`player_id = given_by`) and kudos on a `cancelled` meet are also rejected by RLS.
 - Organizer-only writes are enforced by RLS/triggers as well as the UI: only the organizer can edit/cancel a meet, change payment status, or add/delete match results.
+
+### Verifying `0013` and `0014` (after applying the local migrations)
+
+```sql
+-- Should list notify_* triggers, including notify_organizer_participant and
+-- notify_club_announcement after 0014.
+select tgname from pg_trigger where tgname like 'notify_%' and not tgisinternal;
+
+-- Membership table exists and was backfilled from primary clubs.
+select count(*) from public.club_members;
+
+-- Members can only insert/delete their own row.
+select policyname, cmd, roles, qual, with_check
+from pg_policies
+where schemaname = 'public' and tablename = 'club_members'
+order by policyname;
+
+-- Announcement inserts require explicit membership of the target club.
+select policyname, cmd, roles, with_check
+from pg_policies
+where schemaname = 'public' and tablename = 'feed_posts'
+order by policyname;
+```
+
+With at least two real accounts (and a third account that is not a member of
+the test club):
+
+1. **Club membership:** account B joins a club on `club.html?id=...`; confirm the member count rises and B's row appears in `club_members`. B leaves; confirm the row disappears and B no longer sees the club under **My clubs**. Joining a meet at that club must not add the club to **My clubs**.
+2. **Organizer join/leave:** account B joins account A's meet. A receives a `participant_join` notification; B (the actor) receives nothing. B leaves and A receives `participant_leave`.
+3. **Club announcement:** A posts an announcement with a `club_id` for a club B belongs to. B receives `club_announcement` with a `feed.html?post=...` deep link; A receives nothing.
+4. **Meet edits:** A changes the fee, sport, tag, venue, or club; current joined/waitlisted participants receive one `meet_update` notification. No-op updates should not notify.
+5. **Announcement authorization:** B (a member of club X) can publish an announcement for club X. C (not a member of club X) must be unable to insert an announcement for club X: the insert must fail with RLS error `42501`. C can still insert an ordinary post with `is_announcement = false`; an announcement with `club_id = null` must also be rejected.

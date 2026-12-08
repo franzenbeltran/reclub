@@ -90,13 +90,11 @@ async function initClubsPage() {
         <div class="venue-card">
           <span class="venue-card-pin" aria-hidden="true">📍</span>
           <div class="venue-card-main">
-            <div class="venue-card-name">${escapeHtml(v.name)}</div>
+            <a class="venue-card-name venue-card-name-link" href="venue.html?id=${encodeURIComponent(v.id)}">${escapeHtml(v.name)}</a>
             <div class="venue-card-meta">${escapeHtml([v.address, v.city].filter(Boolean).join(" · ") || "Cebu")}</div>
             ${club ? `<a class="venue-card-club" href="club.html?id=${encodeURIComponent(club.id)}">${escapeHtml(club.name)}</a>` : ""}
           </div>
-          ${Number.isFinite(Number(v.lat)) && Number.isFinite(Number(v.lng))
-            ? `<a class="venue-card-map" href="discover.html" title="Browse meets at this venue">Map</a>`
-            : ""}
+          <a class="venue-card-map" href="venue.html?id=${encodeURIComponent(v.id)}" title="View venue details">Details</a>
         </div>`;
     }).join("")}</div>`;
   }
@@ -161,26 +159,35 @@ async function initClubPage() {
   document.title = "Reclub — " + club.name;
 
   let upcoming = [];
-  let myClubIds = new Set();
+  let membership = { isMember: false, count: 0 };
   try {
-    const [meets, mine] = await Promise.all([
+    const results = await Promise.all([
       window.DB.listDiscoverMeets(),
-      window.DB.listMyClubs()
+      window.DB.getClubMembership(club.id)
     ]);
+    const meets = results[0];
+    membership = results[1] || membership;
     upcoming = meets.filter((m) => m.clubId === club.id || (m.club || "").toLowerCase() === club.name.toLowerCase());
-    myClubIds = new Set((mine || []).map((c) => c.id));
   } catch (e) {
     console.error(e);
+    if (window.showToast) window.showToast(e.message || "Could not load club membership.", "error");
   }
 
   const venues = club.venues || [];
+  function membershipKicker() {
+    return membership.isMember ? "Your club" : "Reclub club";
+  }
+  function membershipButtonLabel() {
+    return membership.isMember ? "Leave club" : "Join club";
+  }
   host.innerHTML = `
     <section class="club-hero">
       <span class="club-hero-logo" style="background:${safeColor(club.logoBg, "#ffffff")};color:${safeColor(club.logoColor, "#111827")};">${escapeHtml(club.logoText || club.name.slice(0, 2))}</span>
       <div class="club-hero-main">
-        <div class="club-hero-kicker">${myClubIds.has(club.id) ? "Your club" : "Reclub club"}</div>
+        <div class="club-hero-kicker" id="club-membership-kicker">${membershipKicker()}</div>
         <h1 class="club-hero-title">${escapeHtml(club.name)}</h1>
         <p class="club-hero-meta">${escapeHtml([club.city, club.location].filter(Boolean).join(" · ") || "Cebu")}</p>
+        <button type="button" class="primary-btn club-join-btn ${membership.isMember ? "secondary" : ""}" id="club-join-btn">${membershipButtonLabel()}</button>
       </div>
     </section>
 
@@ -188,8 +195,8 @@ async function initClubPage() {
 
     <div class="club-stat-row">
       <div class="club-stat"><span class="club-stat-value">${upcoming.length}</span><span class="club-stat-label">Upcoming meets</span></div>
+      <div class="club-stat"><span class="club-stat-value" id="club-member-count">${membership.count}</span><span class="club-stat-label">Members</span></div>
       <div class="club-stat"><span class="club-stat-value">${venues.length}</span><span class="club-stat-label">Venues</span></div>
-      <div class="club-stat"><span class="club-stat-value">🏓</span><span class="club-stat-label">Pickleball</span></div>
     </div>
 
     <section class="club-section">
@@ -218,7 +225,7 @@ async function initClubPage() {
         <div class="venue-card">
           <span class="venue-card-pin" aria-hidden="true">📍</span>
           <div class="venue-card-main">
-            <div class="venue-card-name">${escapeHtml(v.name)}</div>
+            <a class="venue-card-name venue-card-name-link" href="venue.html?id=${encodeURIComponent(v.id)}">${escapeHtml(v.name)}</a>
             <div class="venue-card-meta">${escapeHtml([v.address, v.city].filter(Boolean).join(" · ") || "Cebu")}</div>
           </div>
         </div>`).join("")}</div>`
@@ -233,4 +240,178 @@ async function initClubPage() {
       else if (window.showToast) window.showToast("Open this meet from Discover.");
     });
   });
+
+  const joinBtn = host.querySelector("#club-join-btn");
+  if (joinBtn) {
+    joinBtn.addEventListener("click", async () => {
+      joinBtn.disabled = true;
+      const leaving = membership.isMember;
+      joinBtn.textContent = leaving ? "Leaving…" : "Joining…";
+      try {
+        if (leaving) await window.DB.leaveClub(club.id);
+        else await window.DB.joinClub(club.id);
+        membership = await window.DB.getClubMembership(club.id);
+        const kicker = host.querySelector("#club-membership-kicker");
+        if (kicker) kicker.textContent = membershipKicker();
+        const count = host.querySelector("#club-member-count");
+        if (count) count.textContent = membership.count;
+        joinBtn.textContent = membershipButtonLabel();
+        joinBtn.classList.toggle("secondary", membership.isMember);
+        if (window.showToast) {
+          window.showToast(membership.isMember ? "You joined " + club.name + "." : "You left " + club.name + ".");
+        }
+      } catch (e) {
+        console.error(e);
+        if (window.showToast) window.showToast(e.message || "Could not update club membership.", "error");
+        joinBtn.textContent = membershipButtonLabel();
+      } finally {
+        joinBtn.disabled = false;
+      }
+    });
+  }
+}
+
+async function initVenuePage() {
+  const host = document.getElementById("venue-detail");
+  if (!host) return;
+
+  const params = new URLSearchParams(location.search);
+  const venueId = params.get("id");
+  if (!venueId) {
+    host.innerHTML = `
+      <div class="page-empty">
+        <span class="page-empty-icon">📍</span>
+        <p>No venue selected.</p>
+        <a href="clubs.html?tab=venues" class="discover-inline-btn">Browse venues</a>
+      </div>`;
+    return;
+  }
+
+  host.innerHTML = `<p class="page-loading">Loading venue…</p>`;
+  let venue = null;
+  try {
+    venue = await window.DB.getVenue(venueId);
+  } catch (e) {
+    console.error(e);
+    host.innerHTML = `
+      <div class="page-empty">
+        <span class="page-empty-icon">📍</span>
+        <p>Could not load this venue right now.</p>
+        <a href="clubs.html?tab=venues" class="discover-inline-btn">Browse venues</a>
+      </div>`;
+    return;
+  }
+  if (!venue) {
+    host.innerHTML = `
+      <div class="page-empty">
+        <span class="page-empty-icon">📍</span>
+        <p>That venue could not be found.</p>
+        <a href="clubs.html?tab=venues" class="discover-inline-btn">Browse venues</a>
+      </div>`;
+    return;
+  }
+
+  document.title = "Reclub — " + venue.name;
+
+  let meets = [];
+  try {
+    const all = await window.DB.listDiscoverMeets();
+    const name = String(venue.name || "").trim().toLowerCase();
+    meets = (all || []).filter((m) => {
+      if (m.venueId && m.venueId === venue.id) return true;
+      const candidates = [m.venueName, m.venue, m.location]
+        .map((value) => String(value || "").trim().toLowerCase())
+        .filter(Boolean);
+      return !!name && candidates.includes(name);
+    });
+  } catch (e) {
+    console.error("Could not load venue meets", e);
+  }
+
+  const lat = Number(venue.lat);
+  const lng = Number(venue.lng);
+  const hasCoords =
+    venue.lat !== null && venue.lat !== undefined && venue.lat !== "" &&
+    venue.lng !== null && venue.lng !== undefined && venue.lng !== "" &&
+    Number.isFinite(lat) && Number.isFinite(lng);
+  const club = venue.club || null;
+  const address = [venue.address, venue.city].filter(Boolean).join(" · ") || "Cebu";
+
+  host.innerHTML = `
+    <section class="venue-hero">
+      <span class="venue-hero-pin" aria-hidden="true">📍</span>
+      <div class="venue-hero-main">
+        <h1 class="venue-hero-title">${escapeHtml(venue.name)}</h1>
+        <p class="venue-hero-meta">${escapeHtml(address)}</p>
+        ${club ? `<a class="venue-hero-club" href="club.html?id=${encodeURIComponent(club.id)}">${escapeHtml(club.name)}</a>` : ""}
+      </div>
+    </section>
+
+    <div class="venue-action-row">
+      <a class="primary-btn" href="discover.html?venue=${encodeURIComponent(venue.id)}">See meets here</a>
+      ${hasCoords ? `<a class="primary-btn secondary" href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}" target="_blank" rel="noopener">Open in maps</a>` : ""}
+    </div>
+
+    ${hasCoords ? `
+      <section class="venue-map-section">
+        <div class="venue-map" id="venue-map"></div>
+        <p class="venue-map-note" id="venue-map-note" hidden>Map tiles could not load. The address above is still accurate.</p>
+      </section>` : `<p class="venue-empty-note">No map coordinates have been added for this venue yet.</p>`}
+
+    <section class="club-section">
+      <div class="club-section-head">
+        <h2 class="club-section-title">Upcoming meets</h2>
+        <a href="discover.html?venue=${encodeURIComponent(venue.id)}" class="club-section-link">Discover all</a>
+      </div>
+      ${meets.length ? `<div class="club-meet-list">${meets.map((m) => `
+        <button type="button" class="club-meet-card" data-venue-meet="${escapeHtml(m.id)}">
+          <span class="club-meet-date">${escapeHtml(m.timeGroup || m.time || "")}</span>
+          <span class="club-meet-main">
+            <span class="club-meet-title">${escapeHtml(m.title)}</span>
+            <span class="club-meet-meta">${escapeHtml(m.club || "")} · ${m.joined}/${m.max || "∞"} players</span>
+          </span>
+          <span class="club-meet-arrow" aria-hidden="true">›</span>
+        </button>`).join("")}</div>`
+        : `<p class="club-empty">No upcoming meets are scheduled at this venue.</p>`}
+    </section>
+
+    <a href="clubs.html?tab=venues" class="primary-btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:18px;">Browse all venues</a>`;
+
+  host.querySelectorAll("[data-venue-meet]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (window.MeetHub) window.MeetHub.open(btn.dataset.venueMeet);
+      else if (window.showToast) window.showToast("Open this meet from Discover.");
+    });
+  });
+
+  if (hasCoords && window.L) {
+    const mapEl = document.getElementById("venue-map");
+    try {
+      const map = window.L.map(mapEl, { zoomControl: true, scrollWheelZoom: false })
+        .setView([lat, lng], 16);
+      const tiles = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      });
+      tiles.on("tileerror", () => {
+        const note = document.getElementById("venue-map-note");
+        if (note) note.hidden = false;
+      });
+      tiles.addTo(map);
+      window.L.marker([lat, lng]).addTo(map).bindPopup(escapeHtml(venue.name));
+      setTimeout(() => map.invalidateSize(), 80);
+    } catch (e) {
+      console.error("Could not start the venue map", e);
+      const note = document.getElementById("venue-map-note");
+      if (note) note.hidden = false;
+    }
+  } else if (hasCoords) {
+    const note = document.getElementById("venue-map-note");
+    const mapEl = document.getElementById("venue-map");
+    if (mapEl) mapEl.hidden = true;
+    if (note) {
+      note.hidden = false;
+      note.textContent = "The interactive map could not load. Use Open in maps for directions.";
+    }
+  }
 }

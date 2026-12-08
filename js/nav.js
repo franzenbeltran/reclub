@@ -2,6 +2,18 @@
    Reclub Web App - Shared Floating Bottom Nav & Popover Menu
    ========================================================= */
 
+/* Close the shared info modal and tear down any realtime subscription that
+   the currently-open view created. */
+function closeReclubSharedModal(modal) {
+  if (!modal) return;
+  modal.classList.remove("open");
+  if (typeof modal._reclubNotifUnsub === "function") {
+    try { modal._reclubNotifUnsub(); } catch (e) { console.warn("Could not stop notification updates", e); }
+  }
+  modal._reclubNotifUnsub = null;
+  modal._reclubNotifRefresh = null;
+}
+
 function initReclubNav(activePage) {
   const navHost = document.getElementById("reclub-nav-host");
   if (!navHost) return;
@@ -153,11 +165,11 @@ function initReclubNav(activePage) {
   const modalBody = document.getElementById("shared-modal-body");
 
   document.getElementById("close-shared-modal").addEventListener("click", () => {
-    modal.classList.remove("open");
+    closeReclubSharedModal(modal);
   });
 
   modal.addEventListener("click", (e) => {
-    if (e.target === modal) modal.classList.remove("open");
+    if (e.target === modal) closeReclubSharedModal(modal);
   });
 
   menu.querySelectorAll("[data-modal]").forEach((el) => {
@@ -203,12 +215,14 @@ function initReclubNav(activePage) {
     window.DB.subscribeToInbox(refreshNavUnread, "nav-inbox-live");
   }
 
-  /* Live notification badge. */
+  /* Live notification badge. Uses the exact unread count instead of counting
+     only the latest 50 rows. */
   const notifBadge = document.getElementById("notif-count-badge");
   async function refreshNotificationBadge() {
     try {
-      const list = await window.DB.listNotifications(50);
-      const count = list.filter((n) => !n.isRead).length;
+      const count = window.DB?.countUnreadNotifications
+        ? await window.DB.countUnreadNotifications()
+        : (await window.DB.listNotifications(50)).filter((n) => !n.isRead).length;
       if (notifBadge) {
         notifBadge.textContent = count > 99 ? "99+" : String(count);
         notifBadge.hidden = count === 0;
@@ -223,10 +237,14 @@ function initReclubNav(activePage) {
       window.DB.subscribeToNotifications(refreshNotificationBadge, "nav-notifications-live");
     }
     document.addEventListener("reclub:notifications-updated", refreshNotificationBadge);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshNotificationBadge();
+    });
   }
 }
 
 function openSharedModal(type, modal, titleEl, bodyEl) {
+  closeReclubSharedModal(modal);
   const isReal = !!window.DB?.isSupabase();
   const user = (window.DB && window.DB.state.currentPlayer) || RECLUB_DATA.user;
   const myId = user.id || (isReal ? null : "p-6");
@@ -242,9 +260,15 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
   async function loadNotifications() {
     const listEl = bodyEl.querySelector("#notif-list");
     if (!listEl) return;
+    if (!listEl.dataset.loaded) {
+      listEl.innerHTML = `<p class="page-loading">Loading notifications…</p>`;
+    }
     try {
-      const list = await window.DB.listNotifications(50);
-      const unread = list.filter((n) => !n.isRead).length;
+      const unreadPromise = window.DB.countUnreadNotifications
+        ? window.DB.countUnreadNotifications()
+        : window.DB.listNotifications(50).then((rows) => rows.filter((n) => !n.isRead).length);
+      const [list, unread] = await Promise.all([window.DB.listNotifications(50), unreadPromise]);
+      listEl.dataset.loaded = "1";
       titleEl.textContent = unread ? `Notifications (${unread})` : "Notifications";
       listEl.innerHTML = window.ReclubNotifications
         ? window.ReclubNotifications.renderList(list)
@@ -253,20 +277,34 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
         window.ReclubNotifications.bind(listEl, list, {
           onOpen: (item) => {
             const dest = window.ReclubNotifications.destination(item);
-            modal.classList.remove("open");
+            closeReclubSharedModal(modal);
             if (dest) location.href = dest;
           }
         });
       }
       const markAll = bodyEl.querySelector("#mark-all-notifs");
       if (markAll) markAll.hidden = unread === 0;
+      const clearRead = bodyEl.querySelector("#clear-read-notifs");
+      if (clearRead) clearRead.hidden = !list.some((n) => n.isRead);
     } catch (e) {
       console.error("Could not load notifications", e);
-      listEl.innerHTML = empty("Could not load notifications right now.");
+      listEl.dataset.loaded = "";
+      listEl.innerHTML = `<div class="notif-error">
+        <p>Could not load notifications right now.</p>
+        <button type="button" class="primary-btn secondary" id="retry-notifs">Retry</button>
+      </div>`;
+      const retry = bodyEl.querySelector("#retry-notifs");
+      if (retry) retry.addEventListener("click", loadNotifications);
+      const markAll = bodyEl.querySelector("#mark-all-notifs");
+      if (markAll) markAll.hidden = true;
+      const clearRead = bodyEl.querySelector("#clear-read-notifs");
+      if (clearRead) clearRead.hidden = true;
     }
   }
 
   function bindNotifications() {
+    modal._reclubNotifRefresh = loadNotifications;
+
     const markAll = bodyEl.querySelector("#mark-all-notifs");
     if (markAll && !markAll.dataset.bound) {
       markAll.dataset.bound = "1";
@@ -284,6 +322,41 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
         }
       });
     }
+
+    const clearRead = bodyEl.querySelector("#clear-read-notifs");
+    if (clearRead && !clearRead.dataset.bound) {
+      clearRead.dataset.bound = "1";
+      clearRead.addEventListener("click", async () => {
+        if (clearRead.dataset.confirm !== "1") {
+          clearRead.dataset.confirm = "1";
+          clearRead.textContent = "Tap again to clear read";
+          setTimeout(() => {
+            if (clearRead.isConnected) {
+              clearRead.dataset.confirm = "0";
+              clearRead.textContent = "Clear read";
+            }
+          }, 3000);
+          return;
+        }
+        clearRead.disabled = true;
+        clearRead.textContent = "Clearing…";
+        try {
+          const removed = await window.DB.clearReadNotifications();
+          await loadNotifications();
+          if (window.showToast) {
+            window.showToast(removed ? `Cleared ${removed} read notification${removed === 1 ? "" : "s"}.` : "No read notifications to clear.");
+          }
+        } catch (e) {
+          console.error(e);
+          if (window.showToast) window.showToast("Could not clear read notifications.", "error");
+        } finally {
+          clearRead.disabled = false;
+          clearRead.dataset.confirm = "0";
+          clearRead.textContent = "Clear read";
+        }
+      });
+    }
+
     loadNotifications();
   }
 
@@ -427,7 +500,7 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
           sports: form.querySelector("#profile-sports").value
         });
         if (window.showToast) window.showToast("Profile updated.");
-        modal.classList.remove("open");
+        closeReclubSharedModal(modal);
         setTimeout(() => location.reload(), 500);
       } catch (err) {
         showErr(err.message || "Could not save your profile.");
@@ -484,7 +557,7 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
           maxPlayers: form.querySelector("#cm-max").value,
           description: form.querySelector("#cm-desc").value
         });
-        modal.classList.remove("open");
+        closeReclubSharedModal(modal);
         if (window.showToast) window.showToast("Meet created. Opening Discover…");
         setTimeout(() => {
           location.href = "discover.html?date=" + encodeURIComponent(meet.dateId || "d0");
@@ -516,7 +589,7 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
         </button>`).join("");
       bodyEl.querySelectorAll("[data-history-meet]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          modal.classList.remove("open");
+          closeReclubSharedModal(modal);
           if (window.MeetHub) window.MeetHub.open(btn.dataset.historyMeet);
           else if (window.showToast) window.showToast("Open this meet from Discover.");
         });
@@ -559,7 +632,8 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
         <div id="notif-list" class="notification-list">
           <p class="page-loading">Loading notifications…</p>
         </div>
-        <button type="button" class="primary-btn secondary notif-mark-all" id="mark-all-notifs" hidden>Mark all as read</button>`,
+        <button type="button" class="primary-btn secondary notif-mark-all" id="mark-all-notifs" hidden>Mark all as read</button>
+        <button type="button" class="primary-btn secondary notif-clear-read" id="clear-read-notifs" hidden>Clear read</button>`,
       after: bindNotifications
     },
     clubs: {
@@ -601,5 +675,17 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
   modal.classList.add("open");
   if (typeof view.after === "function") {
     try { view.after(); } catch (e) { console.error(e); }
+  }
+
+  /* Keep the open notification list fresh while it is visible, and stop the
+     channel when the modal closes. subscribeChannel also replaces any channel
+     with the same key, so duplicate subscriptions cannot pile up. */
+  if (type === "notifications" && isReal && typeof window.DB?.subscribeToNotifications === "function") {
+    const refresh = debounce(() => {
+      if (modal.classList.contains("open") && typeof modal._reclubNotifRefresh === "function") {
+        modal._reclubNotifRefresh();
+      }
+    }, 250);
+    modal._reclubNotifUnsub = window.DB.subscribeToNotifications(refresh, "nav-notif-popover");
   }
 }

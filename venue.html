@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reclub — Venue</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/meet-hub.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body data-page="venue">
+  <main class="app-shell discover-shell has-nav">
+    <header class="discover-topbar">
+      <a href="clubs.html?tab=venues" class="icon-btn dark" title="Back to venues" aria-label="Back to venues" style="text-decoration:none;font-size:22px;font-weight:700;">‹</a>
+      <div class="directory-heading">
+        <span class="directory-kicker">Venue profile</span>
+        <span class="directory-title">Venue</span>
+      </div>
+    </header>
+
+    <section id="venue-detail" class="venue-detail" aria-live="polite">
+      <p class="page-loading">Loading venue…</p>
+    </section>
+
+    <div id="reclub-nav-host"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/url.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/meet-hub.js"></script>
+  <script src="js/clubs.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

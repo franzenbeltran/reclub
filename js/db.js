@@ -337,6 +337,9 @@
     if (!venue) return meet;
     return {
       ...meet,
+      // Older demo rows only carry a venue; the venue's club is the safest
+      // existing association to use for club links.
+      clubId: meet.clubId || venue.clubId || null,
       venueId: venue.id,
       venueName: venue.name,
       lat: venue.lat,
@@ -344,7 +347,7 @@
     };
   }
 
-  const MEET_SELECT = "*, clubs(name), venues(id,name,address,city,lat,lng)";
+  const MEET_SELECT = "*, clubs(name), venues(id,name,address,city,club_id,lat,lng)";
   const MEET_SELECT_BASE = "*, clubs(name)";
 
   // Running an older migration set should not break Discover. If the venues
@@ -386,7 +389,7 @@
     }
     return {
       id: row.id,
-      clubId: row.club_id,
+      clubId: row.club_id || (row.venues && row.venues.club_id) || null,
       club: row.club_name || (row.clubs && row.clubs.name) || "",
       logoText: row.logo_text || "",
       logoBg: row.logo_bg || "#fff",
@@ -615,10 +618,40 @@
     async listClubs() { return (RECLUB_DATA.clubs || []).map(mapClub); },
     async listVenues() { return (RECLUB_DATA.venues || []).map(mapVenue); },
     async listNotifications() {
-      return loadState("notifications", RECLUB_DATA.notifications).map(mapNotification);
+      const currentId = state.currentPlayer?.id || "p-6";
+      return loadState("notifications", RECLUB_DATA.notifications)
+        .map(mapNotification)
+        .filter((n) => !n.playerId || n.playerId === currentId);
     },
     async saveNotifications(list) { saveState("notifications", list); return list; }
   };
+
+  /* ---------- Demo notifications ---------- */
+  function demoActorId() {
+    return state.currentPlayer?.id || "p-6";
+  }
+
+  function addDemoNotification(entry) {
+    if (!entry || !entry.playerId) return null;
+    if (entry.playerId === demoActorId()) return null; // never notify yourself
+    const list = loadState("notifications", RECLUB_DATA.notifications);
+    const notification = {
+      id: "n-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+      playerId: entry.playerId,
+      actorId: entry.actorId || demoActorId(),
+      type: entry.type || "system",
+      title: entry.title || "",
+      body: entry.body || "",
+      linkPage: entry.linkPage || "",
+      linkId: entry.linkId || "",
+      isRead: false,
+      createdAt: new Date().toISOString()
+    };
+    list.unshift(notification);
+    saveState("notifications", list);
+    emit("reclub:notifications-updated", { id: notification.id });
+    return notification;
+  }
 
   /* ---------- Supabase reads ---------- */
   async function listPlayers() {
@@ -918,10 +951,39 @@
       if (isCancelledStatus(m.status) || String(m.status || "").toLowerCase() === "ended") {
         throw new Error("This meet is closed and cannot be joined or left.");
       }
+      const wasIn = !!(m.isJoined || m.isWaitlisted);
       if (m.isJoined) { m.isJoined=false; m.joined=Math.max(0,m.joined-1); }
       else if (m.max && m.joined >= m.max) { m.isWaitlisted = !m.isWaitlisted; }
       else { m.isJoined=true; m.isWaitlisted=false; m.joined += 1; }
-      await demo.saveMeets(meets); return m;
+      await demo.saveMeets(meets);
+      const nowIn = !!(m.isJoined || m.isWaitlisted);
+      if (wasIn !== nowIn || (!wasIn && nowIn)) {
+        const actor = state.currentPlayer || RECLUB_DATA.user;
+        const actorName = String(actor?.name || "Someone").split(" ")[0];
+        const label = m.title || "your meet";
+        if (!wasIn && nowIn) {
+          addDemoNotification({
+            playerId: m.organizerId,
+            actorId: actor?.id || "p-6",
+            type: "participant_join",
+            title: m.isWaitlisted ? "New waitlist entry" : "New participant",
+            body: `${actorName} ${m.isWaitlisted ? "joined the waitlist for" : "joined"} ${label}.`,
+            linkPage: "discover.html",
+            linkId: m.id
+          });
+        } else if (wasIn && !nowIn) {
+          addDemoNotification({
+            playerId: m.organizerId,
+            actorId: actor?.id || "p-6",
+            type: "participant_leave",
+            title: "Participant left",
+            body: `${actorName} left ${label}.`,
+            linkPage: "discover.html",
+            linkId: m.id
+          });
+        }
+      }
+      return m;
     }
     const pid = state.currentPlayer?.id;
     if (!pid) throw new Error("Sign in to join a meet.");
@@ -955,7 +1017,7 @@
     const rBy = {}; (reacts||[]).forEach(r => { (rBy[r.post_id]=rBy[r.post_id]||[]).push(r); });
     const cBy = {}; (comments||[]).forEach(c => { (cBy[c.post_id]=cBy[c.post_id]||[]).push(c); });
     return (posts||[]).map(p => ({
-      id: p.id, authorId: p.author_id,
+      id: p.id, authorId: p.author_id, clubId: p.club_id || null,
       club: p.club_name, clubBadge: p.club_badge, author: p.author_name, time: formatRelative(p.created_at),
       isAnnouncement: p.is_announcement, title: p.title, body: p.body, rsvpLink: p.rsvp_link || '', embeddedMeet: p.embedded_meet,
       reacted: (rBy[p.id]||[]).some(r=>r.player_id===pid), reactCount: (rBy[p.id]||[]).length,
@@ -968,11 +1030,36 @@
       const posts = await demo.listFeed();
       posts.unshift({ ...post, authorId: post.authorId || "p-6" });
       await demo.saveFeed(posts);
+      if (post.isAnnouncement && post.clubId) {
+        const authorId = post.authorId || "p-6";
+        const [players, clubs] = await Promise.all([demo.listPlayers(), demo.listClubs()]);
+        const club = clubs.find((c) => c.id === post.clubId);
+        const memberIds = new Set(demoMembershipIds());
+        if (club) {
+          players.forEach((p) => {
+            if (p.club && String(p.club).toLowerCase() === String(club.name).toLowerCase()) {
+              memberIds.add(p.id);
+            }
+          });
+        }
+        memberIds.forEach((playerId) => {
+          if (playerId === authorId) return;
+          addDemoNotification({
+            playerId,
+            actorId: authorId,
+            type: "club_announcement",
+            title: `${post.club || "Your club"} posted an announcement`,
+            body: post.title || String(post.body || "").slice(0, 160),
+            linkPage: "feed.html",
+            linkId: post.id
+          });
+        });
+      }
       return post;
     }
     const pid = state.currentPlayer?.id;
     const { error } = await state.client.from("feed_posts").insert({
-      id: post.id, club_name: post.club, club_badge: post.clubBadge, author_id: pid, author_name: post.author,
+      id: post.id, club_id: post.clubId || null, club_name: post.club, club_badge: post.clubBadge, author_id: pid, author_name: post.author,
       is_announcement: !!post.isAnnouncement, title: post.title, body: post.body, rsvp_link: post.rsvpLink || '', embedded_meet: post.embeddedMeet
     });
     if (error) throw error;
@@ -1636,13 +1723,34 @@
     return (data || []).map(mapNotification);
   }
 
+  function demoNotificationRows() {
+    return loadState("notifications", RECLUB_DATA.notifications);
+  }
+
+  function demoRowOwner(row) {
+    return row.player_id || row.playerId || null;
+  }
+
+  function demoRowIsRead(row) {
+    return row.is_read != null ? !!row.is_read : !!row.isRead;
+  }
+
+  function demoMarkRowRead(row) {
+    row.isRead = true;
+    if (row.is_read != null) row.is_read = true;
+  }
+
   async function markNotificationRead(notificationId) {
     if (!isSupabase()) {
-      const list = await demo.listNotifications();
-      const row = list.find((n) => String(n.id) === String(notificationId));
-      if (row && !row.isRead) {
-        row.isRead = true;
-        await demo.saveNotifications(list);
+      const currentId = state.currentPlayer?.id || "p-6";
+      const rows = demoNotificationRows();
+      const row = rows.find((n) => {
+        const owner = demoRowOwner(n);
+        return String(n.id) === String(notificationId) && (!owner || owner === currentId);
+      });
+      if (row && !demoRowIsRead(row)) {
+        demoMarkRowRead(row);
+        await demo.saveNotifications(rows);
         emit("reclub:notifications-updated", { id: notificationId });
       }
       return;
@@ -1660,13 +1768,19 @@
 
   async function markAllNotificationsRead() {
     if (!isSupabase()) {
-      const list = await demo.listNotifications();
+      const currentId = state.currentPlayer?.id || "p-6";
+      const rows = demoNotificationRows();
       let changed = false;
-      list.forEach((n) => {
-        if (!n.isRead) { n.isRead = true; changed = true; }
+      rows.forEach((row) => {
+        const owner = demoRowOwner(row);
+        if (owner && owner !== currentId) return;
+        if (!demoRowIsRead(row)) {
+          demoMarkRowRead(row);
+          changed = true;
+        }
       });
       if (changed) {
-        await demo.saveNotifications(list);
+        await demo.saveNotifications(rows);
         emit("reclub:notifications-updated", { all: true });
       }
       return;
@@ -1680,6 +1794,56 @@
       .eq("is_read", false);
     if (error) throw error;
     emit("reclub:notifications-updated", { all: true });
+  }
+
+  /* Exact unread count. Supabase returns a head count, so it is not capped by
+     the 50-row list that feeds the popover. */
+  async function countUnreadNotifications() {
+    if (!isSupabase()) {
+      const list = await demo.listNotifications();
+      return list.filter((n) => !n.isRead).length;
+    }
+    const pid = state.currentPlayer?.id;
+    if (!pid) return 0;
+    const { count, error } = await state.client
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("player_id", pid)
+      .eq("is_read", false);
+    if (error) throw error;
+    return Number(count) || 0;
+  }
+
+  /* Delete only the current player's read notifications. Unread rows are
+     never touched, and RLS enforces the player_id filter server-side. */
+  async function clearReadNotifications() {
+    if (!isSupabase()) {
+      const currentId = state.currentPlayer?.id || "p-6";
+      const rows = demoNotificationRows();
+      const remaining = rows.filter((row) => {
+        const owner = demoRowOwner(row);
+        if (owner && owner !== currentId) return true;
+        return !demoRowIsRead(row);
+      });
+      const removed = rows.length - remaining.length;
+      if (removed) {
+        await demo.saveNotifications(remaining);
+        emit("reclub:notifications-updated", { cleared: removed });
+      }
+      return removed;
+    }
+    const pid = state.currentPlayer?.id;
+    if (!pid) return 0;
+    const { data, error } = await state.client
+      .from("notifications")
+      .delete()
+      .eq("player_id", pid)
+      .eq("is_read", true)
+      .select("id");
+    if (error) throw error;
+    const removed = (data || []).length;
+    if (removed) emit("reclub:notifications-updated", { cleared: removed });
+    return removed;
   }
 
   function subscribeToNotifications(onChange, key) {
@@ -1729,45 +1893,178 @@
     return (data || []).map(mapVenue);
   }
 
+  async function getVenue(venueId) {
+    if (!venueId) return null;
+    if (!isSupabase()) {
+      const venue = (await demo.listVenues()).find((v) => v.id === venueId);
+      if (!venue) return null;
+      const club = (await demo.listClubs()).find((c) => c.id === venue.clubId) || null;
+      return { ...venue, club };
+    }
+    const { data, error } = await state.client
+      .from("venues")
+      .select("*, clubs(*)")
+      .eq("id", venueId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const mapped = mapVenue(data);
+    mapped.club = data.clubs ? mapClub(data.clubs) : null;
+    return mapped;
+  }
+
+  /* ---------- Club membership ---------- */
+  const CLUB_MEMBERS_KEY = "clubMemberships";
+
+  function demoMembershipIds() {
+    const fallback = Array.isArray(RECLUB_DATA.user?.clubIds) ? RECLUB_DATA.user.clubIds : [];
+    const ids = loadState(CLUB_MEMBERS_KEY, fallback);
+    return Array.isArray(ids) ? ids.slice() : [];
+  }
+
+  function saveDemoMembershipIds(ids) {
+    saveState(CLUB_MEMBERS_KEY, Array.from(new Set(ids || [])));
+  }
+
+  function clubMembersTableMissing(error) {
+    const msg = String((error && error.message) || "");
+    return /club_members/i.test(msg) && /(does not exist|schema cache|could not find|relation)/i.test(msg);
+  }
+
+  function missingClubMembersError() {
+    return new Error("Run supabase/migrations/0013_club_members.sql in the SQL Editor, then try again.");
+  }
+
   async function listMyClubs() {
     if (!isSupabase()) {
-      const ids = new Set(RECLUB_DATA.user?.clubIds || []);
-      const name = String(RECLUB_DATA.user?.club || "").trim().toLowerCase();
+      const ids = new Set(demoMembershipIds());
       const clubs = await demo.listClubs();
-      const mine = clubs.filter((c) => ids.has(c.id) || (name && c.name.toLowerCase() === name));
-      return mine;
+      return clubs.filter((c) => ids.has(c.id));
     }
     const pid = state.currentPlayer?.id;
     if (!pid) return [];
-    const ids = new Set();
-    if (state.currentPlayer?.clubId) ids.add(state.currentPlayer.clubId);
-
-    const { data: parts } = await state.client
-      .from("meet_participants")
-      .select("meets(club_id)")
+    const { data, error } = await state.client
+      .from("club_members")
+      .select("club_id, clubs(*)")
       .eq("player_id", pid);
-    (parts || []).forEach((p) => {
-      const cid = p.meets && p.meets.club_id;
-      if (cid) ids.add(cid);
-    });
-
-    if (!ids.size && state.currentPlayer?.club) {
-      const { data: byName } = await state.client
+    if (error) {
+      if (!clubMembersTableMissing(error)) throw error;
+      // The membership table has not been applied yet. Fall back to the
+      // player's primary club only; meet participation is not membership.
+      if (!state.currentPlayer?.clubId) return [];
+      const { data: club, error: clubErr } = await state.client
         .from("clubs")
         .select("*")
-        .ilike("name", state.currentPlayer.club)
-        .limit(1);
-      (byName || []).forEach((c) => ids.add(c.id));
+        .eq("id", state.currentPlayer.clubId)
+        .maybeSingle();
+      if (clubErr) throw clubErr;
+      return club ? [mapClub(club)] : [];
     }
-    if (!ids.size) return [];
+    return (data || [])
+      .filter((row) => row.clubs)
+      .map((row) => mapClub(row.clubs))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  }
 
-    const { data, error } = await state.client
-      .from("clubs")
-      .select("*")
-      .in("id", Array.from(ids))
-      .order("name");
-    if (error) throw error;
-    return (data || []).map(mapClub);
+  async function getClubMembership(clubId) {
+    if (!clubId) return { isMember: false, count: 0 };
+    const pid = state.currentPlayer?.id || (isSupabase() ? null : "p-6");
+    if (!isSupabase()) {
+      const memberships = new Set(demoMembershipIds());
+      const clubs = await demo.listClubs();
+      const club = clubs.find((c) => c.id === clubId);
+      const players = await demo.listPlayers();
+      const members = new Set();
+      if (club) {
+        // Demo approximation: primary-club players mirror the documented
+        // Supabase backfill, and explicit memberships add everyone else.
+        players.forEach((p) => {
+          // The current player's demo membership is tracked explicitly, so a
+          // leave action is not masked by their primary-club label.
+          if (p.id === pid) return;
+          if (p.club && String(p.club).toLowerCase() === String(club.name).toLowerCase()) {
+            members.add(p.id);
+          }
+        });
+      }
+      const isMember = !!pid && memberships.has(clubId);
+      if (isMember && pid) members.add(pid);
+      return { isMember, count: members.size };
+    }
+    const { count, error } = await state.client
+      .from("club_members")
+      .select("player_id", { count: "exact", head: true })
+      .eq("club_id", clubId);
+    if (error) {
+      if (clubMembersTableMissing(error)) throw missingClubMembersError();
+      throw error;
+    }
+    let isMember = false;
+    if (pid) {
+      const { data, error: ownErr } = await state.client
+        .from("club_members")
+        .select("player_id")
+        .eq("club_id", clubId)
+        .eq("player_id", pid)
+        .maybeSingle();
+      if (ownErr) {
+        if (clubMembersTableMissing(ownErr)) throw missingClubMembersError();
+        throw ownErr;
+      }
+      isMember = !!data;
+    }
+    return { isMember, count: Number(count) || 0 };
+  }
+
+  async function joinClub(clubId) {
+    if (!clubId) throw new Error("Pick a club first.");
+    if (!isSupabase()) {
+      const ids = demoMembershipIds();
+      if (!ids.includes(clubId)) {
+        ids.push(clubId);
+        saveDemoMembershipIds(ids);
+        emit("reclub:clubs-updated", { clubId, joined: true });
+      }
+      return { joined: true };
+    }
+    const pid = state.currentPlayer?.id;
+    if (!pid) throw new Error("Sign in to join a club.");
+    const { error } = await state.client
+      .from("club_members")
+      .insert({ club_id: clubId, player_id: pid });
+    if (error) {
+      if (error.code === "23505") return { joined: true };
+      if (clubMembersTableMissing(error)) throw missingClubMembersError();
+      throw error;
+    }
+    emit("reclub:clubs-updated", { clubId, joined: true });
+    return { joined: true };
+  }
+
+  async function leaveClub(clubId) {
+    if (!clubId) throw new Error("Pick a club first.");
+    if (!isSupabase()) {
+      const ids = demoMembershipIds();
+      const next = ids.filter((id) => id !== clubId);
+      if (next.length !== ids.length) {
+        saveDemoMembershipIds(next);
+        emit("reclub:clubs-updated", { clubId, joined: false });
+      }
+      return { joined: false };
+    }
+    const pid = state.currentPlayer?.id;
+    if (!pid) throw new Error("Sign in to leave a club.");
+    const { error } = await state.client
+      .from("club_members")
+      .delete()
+      .eq("club_id", clubId)
+      .eq("player_id", pid);
+    if (error) {
+      if (clubMembersTableMissing(error)) throw missingClubMembersError();
+      throw error;
+    }
+    emit("reclub:clubs-updated", { clubId, joined: false });
+    return { joined: false };
   }
 
   window.DB = {
@@ -1779,8 +2076,10 @@
     listFeed, createFeedPost, toggleReaction, addComment, deleteFeedPost,
     ensureDirectThread, updateProfile, getMyStats, createMeet,
     updateMeet, cancelMeet, addMatch, updateMatch, deleteMatch,
-    listClubs, getClub, listVenues, listMyClubs,
+    listClubs, getClub, listVenues, getVenue, listMyClubs,
+    getClubMembership, joinClub, leaveClub,
     listNotifications, markNotificationRead, markAllNotificationsRead,
+    countUnreadNotifications, clearReadNotifications,
     subscribeToInbox, subscribeToThread, subscribeToFeed, subscribeToMeet, subscribeToDiscover,
     subscribeToNotifications,
     unsubscribeChannel, unsubscribeAll,
