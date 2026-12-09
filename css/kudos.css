@@ -218,6 +218,12 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  text-decoration: none;
+}
+
+.player-avatar:focus-visible {
+  outline: 3px solid rgba(59, 56, 242, 0.35);
+  outline-offset: 2px;
 }
 
 .player-name {

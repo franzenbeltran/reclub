@@ -744,6 +744,18 @@ a.feed-club-link:focus-visible {
   color: #ffffff;
 }
 
+.thread-avatar-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.thread-avatar-link:focus-visible {
+  outline: 3px solid rgba(59, 56, 242, 0.35);
+  outline-offset: 2px;
+}
+
 .thread-body {
   flex: 1;
   min-width: 0;
@@ -1659,6 +1671,35 @@ body.has-open-overlay {
   color: inherit;
 }
 .new-message-item:hover { background: #f3f4f6; }
+.new-message-avatar-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 50%;
+  text-decoration: none;
+}
+.new-message-avatar-link:focus-visible {
+  outline: 3px solid rgba(59, 56, 242, 0.35);
+  outline-offset: 2px;
+}
+.new-message-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.new-message-main:focus-visible {
+  outline: 3px solid rgba(59, 56, 242, 0.35);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
 .new-message-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
 .new-message-name { font-size: 14px; font-weight: 800; }
 .new-message-sub { font-size: 12px; color: #6b7280; }

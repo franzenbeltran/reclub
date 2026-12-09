@@ -241,6 +241,18 @@ a.meet-hub-club-link:focus-visible {
   flex-shrink: 0;
 }
 
+.hub-avatar-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.hub-avatar-link:focus-visible {
+  outline: 3px solid rgba(59, 56, 242, 0.35);
+  outline-offset: 2px;
+}
+
 .hub-avatar-sm {
   width: 36px;
   height: 36px;

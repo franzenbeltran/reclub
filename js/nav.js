@@ -23,6 +23,7 @@ function initReclubNav(activePage) {
   const signedIn = !!(window.DB && window.DB.state.session);
   const authLabel = !isReal ? "Demo mode · local data" : signedIn ? "Sign out" : "Sign in";
   const initials = user.initials || (user.name || 'U').split(/\s+/).map(s=>s[0]).slice(0,2).join('').toUpperCase();
+  const myId = user.id || (isReal ? "" : "p-6");
   // Demo notifications are sample data; real accounts load their inbox live.
   const notifCount = isReal
     ? 0
@@ -89,6 +90,9 @@ function initReclubNav(activePage) {
         </div>
       </div>
 
+      ${myId ? `<a href="profile.html?id=${encodeURIComponent(myId)}" class="popover-link ${activePage === "profile" ? "active" : ""}">
+        <span class="popover-link-left">👤 My profile</span>
+      </a>` : ""}
       <a href="index.html" class="popover-link ${activePage === "home" ? "active" : ""}">
         <span class="popover-link-left">🏠 Home</span>
       </a>

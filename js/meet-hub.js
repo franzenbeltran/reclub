@@ -921,9 +921,13 @@
   }
 
   function avatarHtml(player, sizeClass) {
-    return `<span class="hub-avatar ${sizeClass || ""}" style="background:${safeColor(player.avatarColor)};">${escapeHtml(
-      player.initials
-    )}</span>`;
+    const initials = `<span class="hub-avatar ${sizeClass || ""}" style="background:${safeColor(
+      player && player.avatarColor
+    )};">${escapeHtml(player && player.initials ? player.initials : "?")}</span>`;
+    if (!player || !player.id) return initials;
+    return `<a class="hub-avatar-link" href="profile.html?id=${encodeURIComponent(player.id)}" aria-label="View ${escapeHtml(
+      player.name || "player"
+    )}'s profile">${initials}</a>`;
   }
 
   function renderDetails(body, meet, meta, roster, byId) {

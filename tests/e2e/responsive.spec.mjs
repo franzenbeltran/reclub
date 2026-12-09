@@ -7,7 +7,8 @@ const PAGES = [
   "/discover.html",
   "/clubs.html",
   "/club.html?id=c-mad",
-  "/venue.html?id=v-mad"
+  "/venue.html?id=v-mad",
+  "/profile.html?id=p-1"
 ];
 
 const VIEWPORTS = [

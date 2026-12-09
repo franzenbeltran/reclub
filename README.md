@@ -89,6 +89,14 @@ reclub-web-app/
 - **Venue detail**: `venue.html?id=...` shows the address, club link, map, and upcoming meets. The venue directory and Meet Hub venue field link here, and **See meets here** opens `discover.html?venue=...&view=map`, which filters to that venue, jumps to the first day with a meet there, and opens map view focused on its pins.
 - **Create Meet pickers**: the **Club / host** dropdown is the source of truth for `meets.club_id` (or **Community meet** for no club), and both Create Meet and Edit Meet load saved venues from `DB.listVenues()` while still allowing a custom court name.
 
+## Player Profiles
+- **Profile page**: `profile.html?id=<playerId>` renders the player's avatar (with a green presence dot), display name, `@handle`, gender/age line, joined-sport cards, and a three-column club-logo grid. It reads from Supabase only.
+- **Stats**: Pickleball cards show DUPR and Drive / Serve / Defence pills. Those three values come from the player's existing kudos counts (`driving`, `serve`, `dinking`).
+- **Avatar links**: Avatars in the Meet Hub roster, the Kudos leaderboard, and direct-message threads open that player's profile. The nav menu's **My profile** link opens your own.
+- **Own profile**: Add friend, Invite, and Chat are hidden on your own profile. On other profiles they are visual stubs for now.
+- **Presence**: The active dot shows when `players.last_active_at` is within the last 10 minutes. Signed-in users refresh it at most every 5 minutes while browsing.
+- **Schema**: `0015_player_profiles.sql` adds `username`, `gender`, `age_group`, `avatar_url`, and `last_active_at` to `players`, plus a `player_sports` table. Club membership still comes from `club_members` (`0013`).
+
 ## Discover Map
 - **Map view**: Tap the 📍 button on Discover to switch between list and map. The map uses Leaflet + OpenStreetMap tiles (no API key).
 - **Filter sync**: Date, distance, sport, availability, search, and venue filters apply to the map markers too.
@@ -123,7 +131,7 @@ npm run test:e2e      # Playwright browser tests (demo mode)
 npm run test:responsive # Playwright viewport/layout tests
 ```
 
-- `npm test` covers URL cleanup, map grouping, club membership, notification state, organizer/club notifications, and venue attachment.
+- `npm test` covers URL cleanup, map grouping, club membership, notification state, organizer/club notifications, venue attachment, and profile helpers.
 - The Playwright config serves the app with a test-only demo configuration and blocks third-party CDNs, so tests exercise the documented offline fallbacks. It uses the installed Microsoft Edge channel by default (`PW_CHANNEL=msedge`). To use Playwright's bundled Chromium instead, run `npx playwright install chromium` and set `PW_CHANNEL=chromium`.
 - `npm run test:e2e` checks boot, the notification popover, club join/leave, venue links, and deep-link cleanup.
 - `npm run test:responsive` checks 360, 390, 768, and 1280 px viewports for horizontal overflow, nav bounds, and modal bounds.
@@ -131,7 +139,7 @@ npm run test:responsive # Playwright viewport/layout tests
 ## Notes
 - App state is stored in `localStorage` under a versioned `reclub_v<N>_` prefix. Bump `DATA_VERSION` in `js/data.js` when mock data changes so stale caches are discarded automatically.
 - Demo meet hub state keys include `meetPayments`, `meetChats`, `meetMatches`, `kudosLog`, and `clubMemberships`, alongside existing keys like `players`, `inboxThreads`, `meets`, and `notifications`. Supabase mode never reads these demo keys for real meets.
-- Supabase behavior depends on running every migration in `supabase/migrations` in order. Migrations `0013` and `0014` are new in this phase; until they are applied, club membership and the extra notification types remain unavailable in real mode.
+- Supabase behavior depends on running every migration in `supabase/migrations` in order. Migrations `0013`, `0014`, and `0015` are new in this phase; until they are applied, club membership, the extra notification types, and player profiles remain unavailable in real mode.
 - Seeded venues live in both `js/data.js` (demo mode) and `0010_clubs_venues.sql` (Supabase mode) with matching IDs (`v-mad`, `v-rally`, etc.), so map pins and venue pickers work the same in both modes.
 - The mock data includes 8 additional test players (`p-11`–`p-18`) and 4 historical meets (`h-1`–`h-4`) linked to inbox threads.
 - All user-entered text is HTML-escaped before rendering.

@@ -36,18 +36,22 @@ In Supabase SQL Editor, run these files in order:
 12. `supabase/migrations/0012_security_hardening.sql`
 13. `supabase/migrations/0013_club_members.sql`
 14. `supabase/migrations/0014_notifications_extra.sql`
+15. `supabase/migrations/0015_player_profiles.sql`
 
-> Note: Creating `0012_security_hardening.sql`, `0013_club_members.sql`, or
-> `0014_notifications_extra.sql` locally does **not** apply them to your hosted
-> Supabase project. Run them in the Supabase SQL Editor in order before relying
-> on these database protections in production. Until `0013` runs, real-mode
-> club membership is unavailable; the app falls back to the player's primary
-> club only. Until `0014` runs, organizer join/leave and club-announcement
-> notifications are unavailable, and announcement authors are only
-> author-checked rather than required to be club members.
+> Note: Creating `0012_security_hardening.sql`, `0013_club_members.sql`,
+> `0014_notifications_extra.sql`, or `0015_player_profiles.sql` locally does
+> **not** apply them to your hosted Supabase project. Run them in the Supabase
+> SQL Editor in order before relying on these database protections in
+> production. Until `0013` runs, real-mode club membership is unavailable; the
+> app falls back to the player's primary club only. Until `0014` runs,
+> organizer join/leave and club-announcement notifications are unavailable, and
+> announcement authors are only author-checked rather than required to be club
+> members. Until `0015` runs, player profiles have no username/gender/age/
+> avatar columns and no `player_sports` table; the profile page will fail to
+> load sports (it still falls back to `players.sports` for the sport list).
 
-`0002`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, and `0014`
-are idempotent (safe to re-run). `0008` adds the core tables to the
+`0002`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, `0014`,
+and `0015` are idempotent (safe to re-run). `0008` adds the core tables to the
 `supabase_realtime` publication, marks incoming messages unread for
 recipients, and creates the waitlist-promotion triggers. `0009` creates the
 `notifications` table, its RLS policies, realtime publication entry, and the
@@ -68,6 +72,10 @@ notifications to fee/sport/tag/venue/club changes, adds organizer
 join/waitlist/leave notifications, notifies club members about
 announcements, and tightens the `feed_posts` insert policy so only explicit
 club members can publish announcements for that club.
+`0015` adds profile fields to `players` (username backfilled and kept current
+by a trigger, plus gender, age group, avatar URL, and last-active timestamp)
+and a `player_sports` table with directory reads and self-service writes. It
+backfills sport rows from each player's existing `players.sports` text.
 `0006` adds the
 organizer-only payment trigger, the meet-capacity trigger, profile field
 protection, and the `ensure_meet_thread` RPC used by the Meet Hub chat.

@@ -31,6 +31,10 @@ async function bootReclubApp() {
     location.reload();
   });
 
+  if (window.DB?.touchLastActive) {
+    window.DB.touchLastActive().catch((e) => console.warn("Presence ping failed", e));
+  }
+
   if (page === "home") {
     initReclubNav("home");
     initHomePage();
@@ -54,6 +58,9 @@ async function bootReclubApp() {
     document.querySelector('.app-shell')?.classList.add('has-nav');
     initReclubNav("discover");
     await initVenuePage();
+  } else if (page === "profile") {
+    initReclubNav("profile");
+    if (typeof initProfilePage === "function") await initProfilePage();
   }
 }
 
@@ -499,9 +506,12 @@ async function initInboxPage() {
     }
 
     threadList.innerHTML = filtered.map((t) => {
+      const roundAvatar = `<span class="thread-avatar-round" style="background:${safeColor(t.avatarColor)};">${escapeHtml(t.avatarText)}</span>`;
       const avatarHtml = t.avatarType === "ended"
         ? `<div class="thread-avatar-ended"><span>🏓</span><span>Ended</span></div>`
-        : `<div class="thread-avatar-round" style="background:${safeColor(t.avatarColor)};">${escapeHtml(t.avatarText)}</div>`;
+        : t.otherPlayerId
+          ? `<a class="thread-avatar-link" data-profile-link href="profile.html?id=${encodeURIComponent(t.otherPlayerId)}" aria-label="View ${escapeHtml(t.title)}'s profile">${roundAvatar}</a>`
+          : roundAvatar;
       return `
         <div class="thread-item" data-thread="${t.id}">
           ${avatarHtml}
@@ -518,7 +528,8 @@ async function initInboxPage() {
     }).join("");
 
     threadList.querySelectorAll("[data-thread]").forEach((el) => {
-      el.addEventListener("click", async () => {
+      el.addEventListener("click", async (e) => {
+        if (e.target.closest("[data-profile-link]")) return;
         await loadThreads();
         const thread = threads.find((t) => t.id === el.dataset.thread);
         if (!thread) return;
@@ -593,14 +604,18 @@ async function initInboxPage() {
       return;
     }
     newMessageList.innerHTML = filtered.map((p) => `
-      <button type="button" class="new-message-item" data-dm-player="${escapeHtml(p.id)}">
-        <span class="thread-avatar-round" style="background:${safeColor(p.avatarColor)};">${escapeHtml(p.initials || "?")}</span>
-        <span class="new-message-meta">
-          <span class="new-message-name">${escapeHtml(p.name)}</span>
-          <span class="new-message-sub">${escapeHtml(p.club || "No club yet")}</span>
-        </span>
-        <span class="new-message-arrow">›</span>
-      </button>`).join("");
+      <div class="new-message-item">
+        <a class="new-message-avatar-link" data-profile-link href="profile.html?id=${encodeURIComponent(p.id)}" aria-label="View ${escapeHtml(p.name)}'s profile">
+          <span class="thread-avatar-round" style="background:${safeColor(p.avatarColor)};">${escapeHtml(p.initials || "?")}</span>
+        </a>
+        <button type="button" class="new-message-main" data-dm-player="${escapeHtml(p.id)}">
+          <span class="new-message-meta">
+            <span class="new-message-name">${escapeHtml(p.name)}</span>
+            <span class="new-message-sub">${escapeHtml(p.club || "No club yet")}</span>
+          </span>
+          <span class="new-message-arrow">›</span>
+        </button>
+      </div>`).join("");
     newMessageList.querySelectorAll("[data-dm-player]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         newMessageModal.classList.remove("open");

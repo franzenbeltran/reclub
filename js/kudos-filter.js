@@ -188,7 +188,7 @@ async function initKudosFilterPage() {
             <div class="player-card-top">
               <div class="player-identity">
                 <span class="player-rank-badge ${rankClass}">#${rank}</span>
-                <div class="player-avatar" style="background:${safeColor(p.avatarColor)};">${escapeHtml(p.initials)}</div>
+                <a class="player-avatar" data-profile-link href="profile.html?id=${encodeURIComponent(p.id)}" aria-label="View ${escapeHtml(p.name)}'s profile" style="background:${safeColor(p.avatarColor)};text-decoration:none;">${escapeHtml(p.initials)}</a>
                 <div style="min-width:0;">
                   <div class="player-name">${escapeHtml(p.name)}${p.id === currentId ? ` <span class="you-badge">You</span>` : ""}</div>
                   <div class="player-sub">${escapeHtml(clubText(p))} · DUPR ${duprText(p)}</div>
@@ -206,7 +206,8 @@ async function initKudosFilterPage() {
       .join("");
 
     playersList.querySelectorAll("[data-player]").forEach((card) => {
-      card.addEventListener("click", () => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("[data-profile-link]")) return;
         selectedPlayerId = card.dataset.player;
         openPlayerModal();
       });

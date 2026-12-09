@@ -121,3 +121,20 @@ test("feed and inbox deep links open their target and clean the URL", async ({ p
   await expect(page.locator("#chat-modal")).toHaveClass(/open/);
   await expect(page).toHaveURL(/\/inbox\.html$/);
 });
+
+test("profile page shows the real-mode state in demo", async ({ page }) => {
+  await page.goto("/profile.html?id=p-1");
+  await expect(page.locator(".floating-nav-pill")).toBeVisible();
+  await expect(page.locator("#profile-content")).toContainText("Profiles need Supabase mode");
+});
+
+test("a kudos avatar opens that player's profile", async ({ page }) => {
+  await page.goto("/players.html");
+  const avatar = page.locator(".player-avatar[data-profile-link]").first();
+  await expect(avatar).toBeVisible();
+  const href = await avatar.getAttribute("href");
+  expect(href).toMatch(/^profile\.html\?id=/);
+  await avatar.click();
+  await expect(page).toHaveURL(/profile\.html\?id=/);
+  await expect(page.locator("#profile-content")).toContainText("Profiles need Supabase mode");
+});

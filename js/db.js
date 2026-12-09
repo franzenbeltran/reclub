@@ -274,6 +274,11 @@
       name: row.display_name,
       initials: row.initials,
       avatarColor: row.avatar_color,
+      avatarUrl: row.avatar_url || "",
+      username: row.username || "",
+      gender: row.gender || "",
+      ageGroup: row.age_group || "",
+      lastActiveAt: row.last_active_at || null,
       clubId: row.club_id || null,
       club: row.club_name || (row.clubs && row.clubs.name) || "",
       location: row.location || "",
@@ -667,6 +672,99 @@
     return (players || []).map((p) => mapPlayer(p, counts[p.id] || {}));
   }
 
+  /* ---------- Player profile ---------- */
+  function playerSportsTableMissing(error) {
+    const msg = String((error && error.message) || "");
+    return /player_sports/i.test(msg) && /(does not exist|schema cache|could not find|relation)/i.test(msg);
+  }
+
+  function normalizeSportRows(rows, fallbackSports) {
+    let list = (rows || [])
+      .map((s) => ({
+        sport: String(s.sport_name || "").trim(),
+        duprStatus: s.dupr_status || "not_connected",
+        skillLevel: s.skill_level || ""
+      }))
+      .filter((s) => s.sport);
+    if (!list.length && fallbackSports) {
+      list = String(fallbackSports)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((sport) => ({ sport, duprStatus: "not_connected", skillLevel: "" }));
+    }
+    return list;
+  }
+
+  async function getPlayerProfile(playerId) {
+    if (!isSupabase() || !playerId) return null;
+    const { data: row, error } = await state.client
+      .from("players")
+      .select("*")
+      .eq("id", playerId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!row) return null;
+
+    const [kudosRes, sportsRes, clubsRes] = await Promise.all([
+      state.client.from("kudos").select("category").eq("player_id", playerId),
+      state.client.from("player_sports").select("*").eq("player_id", playerId),
+      state.client.from("club_members").select("club_id, clubs(*)").eq("player_id", playerId)
+    ]);
+    if (kudosRes.error) throw kudosRes.error;
+
+    const counts = {};
+    (kudosRes.data || []).forEach((k) => {
+      if (k.category) counts[k.category] = (counts[k.category] || 0) + 1;
+    });
+    const player = mapPlayer(row, counts);
+
+    let sports = [];
+    if (!sportsRes.error) {
+      sports = normalizeSportRows(sportsRes.data, player.sports);
+    } else if (!playerSportsTableMissing(sportsRes.error)) {
+      throw sportsRes.error;
+    } else {
+      sports = normalizeSportRows([], player.sports);
+    }
+
+    let clubs = [];
+    if (!clubsRes.error) {
+      clubs = (clubsRes.data || [])
+        .filter((r) => r.clubs)
+        .map((r) => mapClub(r.clubs))
+        .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    } else if (!clubMembersTableMissing(clubsRes.error)) {
+      throw clubsRes.error;
+    }
+
+    return { ...player, sportsList: sports, clubs };
+  }
+
+  /* Best-effort presence ping for the active dot on profile pages. Throttled
+     per player so normal browsing does not rewrite the row on every page. */
+  async function touchLastActive() {
+    if (!isSupabase()) return;
+    const me = state.currentPlayer;
+    if (!me || !me.id) return;
+    const key = "reclub_v3_lastActivePing:" + me.id;
+    const now = Date.now();
+    try {
+      const last = Number(localStorage.getItem(key) || 0);
+      if (last && now - last < 5 * 60 * 1000) return;
+    } catch (e) {
+      /* localStorage can be unavailable; fall through and ping. */
+    }
+    const stamp = new Date(now).toISOString();
+    const { error } = await state.client
+      .from("players")
+      .update({ last_active_at: stamp })
+      .eq("id", me.id);
+    if (error) return;
+    me.lastActiveAt = stamp;
+    try { localStorage.setItem(key, String(now)); } catch (e) { /* ignore */ }
+  }
+
   async function listDiscoverMeets() {
     if (!isSupabase()) {
       const meets = await demo.listMeets();
@@ -788,6 +886,13 @@
     if (me) throw me;
     const threadIds = (members||[]).map(m=>m.thread_id);
     const { data: msgs } = threadIds.length ? await state.client.from("messages").select("*").in("thread_id", threadIds).order("created_at", { ascending: false }) : { data: [] };
+    const { data: threadMembers } = threadIds.length
+      ? await state.client.from("thread_members").select("thread_id,player_id").in("thread_id", threadIds)
+      : { data: [] };
+    const otherByThread = {};
+    (threadMembers || []).forEach((m) => {
+      if (m.player_id !== pid) otherByThread[m.thread_id] = m.player_id;
+    });
     const lastBy = {};
     (msgs||[]).forEach(msg => { if (!lastBy[msg.thread_id]) lastBy[msg.thread_id] = msg; });
     const rows = (members||[]).filter(m => m.threads).map(m => {
@@ -803,6 +908,7 @@
         category: t.type === "club" ? "clubs" : t.type,
         unread: !!m.unread,
         muted: !!m.muted,
+        otherPlayerId: t.type === "direct" ? otherByThread[t.id] || null : null,
         avatarType: t.avatar_type,
         avatarText: t.avatar_text,
         avatarColor: t.avatar_color,
@@ -2090,6 +2196,7 @@
     state, isSupabase, getSession, getCurrentPlayer, ensurePlayerProfile, signIn, signUp, signOut,
     resendVerification, requestPasswordReset, updatePassword, authRedirectUrl,
     listPlayers, listDiscoverMeets, listPastMeets, getMeet, ensureMeetThread,
+    getPlayerProfile, touchLastActive,
     listThreads, getThreadMessages, sendThreadMessage, markThreadRead,
     setMeetPayment, toggleKudos, getKudosForMeet, joinMeet,
     listFeed, createFeedPost, toggleReaction, addComment, deleteFeedPost,
