@@ -1230,15 +1230,34 @@
     const max = Math.max(0, parseInt(p.maxPlayers, 10) || 0);
     const sport = p.sport || "Pickleball";
     const tag = p.tag || "Social";
-    const club = String(p.club || "").trim() || state.currentPlayer?.club || "Reclub Community";
+    const hasClubChoice = Object.prototype.hasOwnProperty.call(p, "clubId");
+    const pickedClubId = String(p.clubId || "").trim() || null;
+    let pickedClub = null;
+    if (pickedClubId) {
+      try {
+        const clubs = await listClubs();
+        pickedClub = (clubs || []).find((c) => c.id === pickedClubId) || null;
+      } catch (e) {
+        console.error("Could not resolve the selected club", e);
+      }
+    }
+    const club =
+      (pickedClub && pickedClub.name) ||
+      String(p.club || "").trim() ||
+      (!hasClubChoice ? state.currentPlayer?.club : "") ||
+      "Reclub Community";
+    const clubId = pickedClub ? pickedClub.id : pickedClubId;
     const venue = String(p.venue || "").trim() || club;
     const location = String(p.location || "").trim() || venue;
     const description =
       String(p.description || "").trim() ||
       "Open play session. Bring your own paddle and water.";
     const logoText =
+      (pickedClub && pickedClub.logoText) ||
       ((club.match(/[A-Za-z0-9]+/g) || ["R"]).slice(0, 2).map((w) => w[0]).join("").toUpperCase().slice(0, 4)) ||
       "R";
+    const logoBg = (pickedClub && pickedClub.logoBg) || "#3b38f2";
+    const logoColor = (pickedClub && pickedClub.logoColor) || "#ffffff";
     const dateLabel = schedule.dateLabel;
     const timeLabel = schedule.timeLabel;
     const id = "meet-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
@@ -1246,11 +1265,11 @@
 
     const meet = {
       id,
-      clubId: state.currentPlayer?.clubId || null,
+      clubId: clubId || null,
       club,
       logoText,
-      logoBg: "#3b38f2",
-      logoColor: "#ffffff",
+      logoBg,
+      logoColor,
       title,
       description,
       sport,
@@ -1313,7 +1332,7 @@
 
     const insertPayload = {
       id,
-      club_id: state.currentPlayer?.clubId || null,
+      club_id: clubId || null,
       club_name: club,
       organizer_id: pid,
       title,
@@ -1332,8 +1351,8 @@
       distance_km: 0,
       status: "open",
       logo_text: logoText,
-      logo_bg: "#3b38f2",
-      logo_color: "#ffffff",
+      logo_bg: logoBg,
+      logo_color: logoColor,
       source: "discover"
     };
     let { data, error } = await state.client

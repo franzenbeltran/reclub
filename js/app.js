@@ -712,6 +712,7 @@ async function initDiscoverPage() {
   const initialParams = new URLSearchParams(location.search);
   const urlDate = initialParams.get("date");
   const urlVenue = initialParams.get("venue");
+  const urlView = initialParams.get("view");
   let activeDate = (urlDate && RECLUB_DATA.discoverDates.some((d) => d.id === urlDate))
     ? urlDate
     : (RECLUB_DATA.discoverDates[0] && RECLUB_DATA.discoverDates[0].id) || "d0";
@@ -1152,9 +1153,21 @@ async function initDiscoverPage() {
   }
 
   meetsContainer.innerHTML = `<p class="page-loading">Loading meets…</p>`;
-  renderDates();
   await loadVenueFilter();
+  if (venueFilterId && !urlDate) {
+    // A venue deep link should land on the first day that actually has a meet
+    // at that venue instead of an empty default day.
+    await loadMeets();
+    if (venueFilterVenue) {
+      const firstDate = (RECLUB_DATA.discoverDates || []).find((d) =>
+        meets.some((m) => m.dateId === d.id && matchesVenue(m))
+      );
+      if (firstDate) activeDate = firstDate.id;
+    }
+  }
+  renderDates();
   await renderMeets();
+  if (urlView === "map") setMapMode(true);
 
   // Notification deep link: discover.html?meet=<id>. Meet Hub can open past
   // meets too, so let it resolve the id rather than requiring a discover row.

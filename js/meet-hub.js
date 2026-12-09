@@ -186,7 +186,7 @@
           <input id="em-title" class="text-input" type="text" maxlength="120" value="${escapeHtml(meet.title || "")}" />
         </label>
         <label class="stack-field">Saved venue
-          <select id="em-venue-picker" class="text-input">${venueOptionsHtml(meet.venueId || "", RECLUB_DATA.venues || [])}</select>
+          <select id="em-venue-picker" class="text-input" disabled aria-busy="true">${venueOptionsHtml(meet.venueId || "", RECLUB_DATA.venues || [])}</select>
         </label>
         <label class="stack-field">Venue name
           <input id="em-venue" class="text-input" type="text" maxlength="80" value="${escapeHtml(meet.venue || "")}" />
@@ -219,6 +219,27 @@
         <p id="em-error" class="form-error" role="alert" hidden></p>
         <button type="submit" class="primary-btn" id="em-submit">Save changes</button>
       </form>`;
+  }
+
+  // Replace the local demo venue list with the real directory once it loads.
+  // Keeps the current selection, and leaves the form usable if the request
+  // fails (the free-text venue field is still available).
+  async function hydrateEditVenuePicker(meet) {
+    const picker = document.getElementById("em-venue-picker");
+    if (!picker || !window.DB?.listVenues) return;
+    const selected = (meet && meet.venueId) || picker.value || "";
+    try {
+      const venues = await window.DB.listVenues();
+      if (venues && venues.length) {
+        picker.innerHTML = venueOptionsHtml(selected, venues);
+        picker.value = venues.some((v) => v.id === selected) ? selected : "";
+      }
+    } catch (e) {
+      console.error("Could not load venues for the editor", e);
+    } finally {
+      picker.disabled = false;
+      picker.removeAttribute("aria-busy");
+    }
   }
 
   function playerOptions(roster, byId, selected) {
@@ -974,6 +995,8 @@
 
       <button type="button" class="primary-btn" data-goto-tab="chat">Open Meet Chat</button>
     `;
+
+    if (ctx.editing) hydrateEditVenuePicker(meet);
   }
 
   function personRowHtml(id, meet, byId) {

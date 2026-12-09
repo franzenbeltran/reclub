@@ -31,6 +31,15 @@ test("notification popover marks all as read and hides the badge", async ({ page
   await expect(page.locator("#notif-list .notification-item")).toHaveCount(0);
 });
 
+test("notification deep link navigates to the linked meet", async ({ page }) => {
+  await page.goto("/index.html");
+  await page.locator("#open-popover-btn").click();
+  await page.locator('[data-modal="notifications"]').click();
+  await page.locator('[data-notification-id="n-1"]').click();
+  await expect(page).toHaveURL(/discover\.html/);
+  await expect(page.locator("#meet-hub-overlay")).toHaveClass(/open/);
+});
+
 test("club page joins and leaves a club", async ({ page }) => {
   await page.goto("/club.html?id=c-mad");
   await expect(page.locator(".club-hero-title")).toHaveText("Mad Lads Pickleball");
@@ -53,6 +62,48 @@ test("venue detail links to its club and filters discover", async ({ page }) => 
   await page.locator("#venue-filter-clear").click();
   await expect(page.locator("#venue-filter-bar")).toBeHidden();
   await expect(page).toHaveURL(/\/discover\.html$/);
+});
+
+test("venue deep link opens map mode and keeps the venue filter", async ({ page }) => {
+  await page.goto("/discover.html?venue=v-mad&view=map");
+  await expect(page.locator("#venue-filter-bar")).toBeVisible();
+  await expect(page.locator("#discover-map-view")).toBeVisible();
+  await expect(page.locator("#map-view-btn")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/venue=v-mad/);
+  await expect(page).toHaveURL(/view=map/);
+});
+
+test("create meet loads club and venue pickers", async ({ page }) => {
+  await page.goto("/index.html");
+  await page.locator("#open-popover-btn").click();
+  await page.locator('[data-modal="create"]').click();
+
+  const clubPicker = page.locator("#cm-club-picker");
+  await expect(clubPicker).toBeEnabled();
+  await expect(clubPicker.locator("option").first()).toHaveText("Community meet (no club)");
+  await expect(clubPicker.locator('option[value="c-rally"]')).toHaveCount(1);
+
+  const venuePicker = page.locator("#cm-venue-picker");
+  await expect(venuePicker.locator('option[value="v-rally"]')).toHaveCount(1);
+});
+
+test("creating a meet stores the picked club", async ({ page }) => {
+  await page.goto("/index.html");
+  await page.locator("#open-popover-btn").click();
+  await page.locator('[data-modal="create"]').click();
+
+  await page.locator("#cm-title").fill("Picker regression meet");
+  await page.locator("#cm-club-picker").selectOption("c-rally");
+  await page.locator("#cm-venue-picker").selectOption("v-rally");
+
+  await Promise.all([
+    page.waitForURL(/discover\.html/),
+    page.locator("#cm-submit").click()
+  ]);
+
+  const card = page.locator(".meet-card", { hasText: "Picker regression meet" });
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("The Rally Point Club");
 });
 
 test("meet deep link opens the hub and cleans the URL", async ({ page }) => {

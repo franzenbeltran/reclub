@@ -59,3 +59,31 @@ describe("membership is not inferred from meet participation", () => {
     app.close();
   });
 });
+
+describe("create meet club picker", () => {
+  it("uses the selected club id and its branding", async () => {
+    const app = createApp();
+    await app.window.DB.createMeet({
+      ...BASE_MEET,
+      clubId: "c-rally",
+      club: "Free text should be ignored",
+      venueId: "v-rally"
+    });
+    const meets = await app.window.DB.listDiscoverMeets();
+    const meet = meets.find((m) => m.title === BASE_MEET.title);
+    expect(meet.clubId).toBe("c-rally");
+    expect(meet.club).toBe("The Rally Point Club");
+    expect(meet.logoText).toBe("RALLY");
+    app.close();
+  });
+
+  it("creates a community meet when no club is selected", async () => {
+    const app = createApp();
+    await app.window.DB.createMeet({ ...BASE_MEET, clubId: null, club: "" });
+    const meets = await app.window.DB.listDiscoverMeets();
+    const meet = meets.find((m) => m.title === BASE_MEET.title);
+    expect(meet.clubId).toBeNull();
+    expect(meet.club).toBe("Reclub Community");
+    app.close();
+  });
+});

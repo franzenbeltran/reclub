@@ -879,7 +879,7 @@ function venueOptionsHtml(selectedId, venues) {
   const options = list.map((v) => {
     const value = v.id || v.name;
     const city = v.city || v.address || "";
-    return `<option value="${escapeHtml(value)}" data-name="${escapeHtml(v.name || "")}" data-city="${escapeHtml(city)}"${value === selectedId ? " selected" : ""}>${escapeHtml(v.name || "Venue")}${city ? " · " + escapeHtml(city) : ""}</option>`;
+    return `<option value="${escapeHtml(value)}" data-name="${escapeHtml(v.name || "")}" data-city="${escapeHtml(city)}" data-club-id="${escapeHtml(v.clubId || "")}"${value === selectedId ? " selected" : ""}>${escapeHtml(v.name || "Venue")}${city ? " · " + escapeHtml(city) : ""}</option>`;
   }).join("");
   return `<option value="">Choose a saved venue…</option>${options}`;
 }

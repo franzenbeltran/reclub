@@ -249,11 +249,11 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
   const user = (window.DB && window.DB.state.currentPlayer) || RECLUB_DATA.user;
   const myId = user.id || (isReal ? null : "p-6");
   const club = user.club || (isReal ? "No club yet" : "Mad Lads Pickleball");
-  const location = user.location || (isReal ? "" : RECLUB_DATA.user.location || "");
+  const userLocation = user.location || (isReal ? "" : RECLUB_DATA.user.location || "");
   const duprNum = Number(user.dupr);
   const duprLabel = Number.isFinite(duprNum) && duprNum > 0 ? duprNum.toFixed(2) : "—";
   const sports = user.sports || "Pickleball";
-  const profileSub = [club, location].filter(Boolean).join(" · ");
+  const profileSub = [club, userLocation].filter(Boolean).join(" · ");
   const empty = (text) =>
     `<p style="font-size:14px;color:#6b7280;line-height:1.5;">${escapeHtml(text)}</p>`;
 
@@ -442,7 +442,9 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
           </label>
         </div>
         <label class="stack-field">Club / host
-          <input id="cm-club" class="text-input" type="text" maxlength="80" value="${escapeHtml(user.club || "")}" placeholder="Reclub Community" />
+          <select id="cm-club-picker" class="text-input" disabled aria-busy="true">
+            <option value="">Loading clubs…</option>
+          </select>
         </label>
         <label class="stack-field">Saved venue
           <select id="cm-venue-picker" class="text-input">${venueOptionsHtml("")}</select>
@@ -515,12 +517,53 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
     const venuePicker = form.querySelector("#cm-venue-picker");
     const venueInput = form.querySelector("#cm-venue");
     const locationInput = form.querySelector("#cm-location");
+    const clubPicker = form.querySelector("#cm-club-picker");
+    let pendingVenueClubId = null;
+
+    function applyVenueClub() {
+      if (!clubPicker || !pendingVenueClubId) return;
+      const hasOption = Array.from(clubPicker.options).some((opt) => opt.value === pendingVenueClubId);
+      if (hasOption) clubPicker.value = pendingVenueClubId;
+    }
+
+    if (clubPicker && window.DB?.listClubs) {
+      const preferred =
+        user.clubId ||
+        (Array.isArray(user.clubIds) ? user.clubIds[0] : "") ||
+        "";
+      window.DB.listClubs().then((clubs) => {
+        const list = Array.isArray(clubs) ? clubs : [];
+        clubPicker.innerHTML =
+          `<option value="">Community meet (no club)</option>` +
+          list.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+        let selectedId = preferred;
+        if (selectedId && !list.some((c) => c.id === selectedId)) selectedId = "";
+        if (!selectedId && user.club) {
+          const byName = list.find(
+            (c) => String(c.name || "").toLowerCase() === String(user.club).toLowerCase()
+          );
+          if (byName) selectedId = byName.id;
+        }
+        if (selectedId) clubPicker.value = selectedId;
+        applyVenueClub();
+        clubPicker.disabled = false;
+        clubPicker.removeAttribute("aria-busy");
+      }).catch((e) => {
+        console.error(e);
+        clubPicker.innerHTML = `<option value="">Community meet (no club)</option>`;
+        clubPicker.disabled = false;
+        clubPicker.removeAttribute("aria-busy");
+      });
+    }
+
     if (venuePicker) {
       venuePicker.addEventListener("change", () => {
         const opt = venuePicker.selectedOptions && venuePicker.selectedOptions[0];
         if (!opt || !opt.value) return;
         if (venueInput) venueInput.value = opt.dataset.name || opt.textContent.split(" · ")[0];
         if (locationInput && !locationInput.value) locationInput.value = opt.dataset.city || "";
+        pendingVenueClubId = opt.dataset.clubId || null;
+        applyVenueClub();
       });
       if (venueInput) {
         venueInput.addEventListener("input", () => {
@@ -542,11 +585,15 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
       const btn = form.querySelector("#cm-submit");
       if (btn) { btn.disabled = true; btn.textContent = "Creating…"; }
       try {
+        const selectedClub = clubPicker && clubPicker.selectedOptions ? clubPicker.selectedOptions[0] : null;
+        const clubId = (clubPicker && clubPicker.value) || null;
+        const clubName = clubId && selectedClub ? selectedClub.textContent.trim() : "";
         const meet = await window.DB.createMeet({
           title: form.querySelector("#cm-title").value,
           sport: form.querySelector("#cm-sport").value,
           tag: form.querySelector("#cm-tag").value,
-          club: form.querySelector("#cm-club").value,
+          clubId,
+          club: clubName,
           venue: form.querySelector("#cm-venue").value,
           venueId: form.querySelector("#cm-venue-picker")?.value || null,
           location: form.querySelector("#cm-location").value,

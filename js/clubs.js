@@ -187,7 +187,7 @@ async function initClubPage() {
         <div class="club-hero-kicker" id="club-membership-kicker">${membershipKicker()}</div>
         <h1 class="club-hero-title">${escapeHtml(club.name)}</h1>
         <p class="club-hero-meta">${escapeHtml([club.city, club.location].filter(Boolean).join(" · ") || "Cebu")}</p>
-        <button type="button" class="primary-btn club-join-btn ${membership.isMember ? "secondary" : ""}" id="club-join-btn">${membershipButtonLabel()}</button>
+        <button type="button" class="primary-btn club-join-btn ${membership.isMember ? "secondary" : ""}" id="club-join-btn" aria-pressed="${membership.isMember}">${membershipButtonLabel()}</button>
       </div>
     </section>
 
@@ -195,7 +195,7 @@ async function initClubPage() {
 
     <div class="club-stat-row">
       <div class="club-stat"><span class="club-stat-value">${upcoming.length}</span><span class="club-stat-label">Upcoming meets</span></div>
-      <div class="club-stat"><span class="club-stat-value" id="club-member-count">${membership.count}</span><span class="club-stat-label">Members</span></div>
+      <div class="club-stat"><span class="club-stat-value" id="club-member-count" aria-live="polite">${membership.count}</span><span class="club-stat-label">Members</span></div>
       <div class="club-stat"><span class="club-stat-value">${venues.length}</span><span class="club-stat-label">Venues</span></div>
     </div>
 
@@ -257,6 +257,7 @@ async function initClubPage() {
         if (count) count.textContent = membership.count;
         joinBtn.textContent = membershipButtonLabel();
         joinBtn.classList.toggle("secondary", membership.isMember);
+        joinBtn.setAttribute("aria-pressed", String(membership.isMember));
         if (window.showToast) {
           window.showToast(membership.isMember ? "You joined " + club.name + "." : "You left " + club.name + ".");
         }
@@ -348,7 +349,7 @@ async function initVenuePage() {
     </section>
 
     <div class="venue-action-row">
-      <a class="primary-btn" href="discover.html?venue=${encodeURIComponent(venue.id)}">See meets here</a>
+      <a class="primary-btn" href="discover.html?venue=${encodeURIComponent(venue.id)}&view=map">See meets here</a>
       ${hasCoords ? `<a class="primary-btn secondary" href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}" target="_blank" rel="noopener">Open in maps</a>` : ""}
     </div>
 

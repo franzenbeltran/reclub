@@ -86,8 +86,8 @@ reclub-web-app/
 - **Club profile**: `club.html?id=...` shows the club hero, description, upcoming meets, linked venues, member count, and a **Join club / Leave club** button.
 - **Real membership**: `0013_club_members.sql` stores explicit memberships. Demo mode mirrors it with `reclub_v3_clubMemberships`. Existing players are backfilled from their primary club; meet participation no longer implies membership.
 - **My Clubs**: Menu → **My clubs** lists only explicit memberships.
-- **Venue detail**: `venue.html?id=...` shows the address, club link, map, and upcoming meets. The venue directory and Meet Hub venue field link here, and **See meets here** opens `discover.html?venue=...`.
-- **Venue picker**: Create Meet and Edit Meet both offer a saved-venue dropdown, while the free-text venue and location fields remain for custom courts.
+- **Venue detail**: `venue.html?id=...` shows the address, club link, map, and upcoming meets. The venue directory and Meet Hub venue field link here, and **See meets here** opens `discover.html?venue=...&view=map`, which filters to that venue, jumps to the first day with a meet there, and opens map view focused on its pins.
+- **Create Meet pickers**: the **Club / host** dropdown is the source of truth for `meets.club_id` (or **Community meet** for no club), and both Create Meet and Edit Meet load saved venues from `DB.listVenues()` while still allowing a custom court name.
 
 ## Discover Map
 - **Map view**: Tap the 📍 button on Discover to switch between list and map. The map uses Leaflet + OpenStreetMap tiles (no API key).
@@ -106,7 +106,7 @@ reclub-web-app/
 - **Discover Meets**: The 14-day date strip rolls from today forward, distance/sport dropdowns filter live, `☰` opens an "open slots only" filter, time groups collapse when you tap their header, and the 📍 button opens the Leaflet map view. A `?venue=` link shows a clearable venue filter bar.
 - **Club links**: Feed club names, Meet Hub titles, venue cards, and embedded meet cards link to the relevant club or venue profile when a real id is available.
 - **Join / Waitlist**: Join any meet with space; full meets offer a waitlist toggle instead of a dead button. Capacity is also enforced in the database.
-- **Create Meet**: Open the menu → **+**. Fill in title, sport, club, saved venue (or a custom court name), date, times, fee, capacity, and description. The organizer is auto-joined and a shared meet chat is created.
+- **Create Meet**: Open the menu → **+**. Pick a club (or **Community meet**), a saved venue (or a custom court name), then fill in title, sport, date, times, fee, capacity, and description. The organizer is auto-joined and a shared meet chat is created.
 - **Profile & Settings**: Menu → profile/settings opens an editable form for display name, club, location, and primary sport. Initials update automatically.
 - **My History**: Menu → My history lists the past meets you joined; tap one to open its matches, payments, and kudos in the Meet Hub.
 - **Direct messages**: Inbox → new-message button opens a player picker. Picking a player creates (or reuses) a one-to-one thread.
