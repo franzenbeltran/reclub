@@ -1,0 +1,34 @@
+.settings-page { padding: 8px 16px 120px; display: flex; flex-direction: column; gap: 14px; }
+.settings-card {
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.settings-card h2 { font-size: 16px; font-weight: 800; color: var(--text-primary); }
+.settings-note { font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.settings-note a { color: var(--link); font-weight: 700; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.settings-card details { border-top: 1px solid var(--border-light); padding: 4px 0; }
+.settings-card summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--text-primary); cursor: pointer; }
+.settings-card details p { font-size: 14px; line-height: 1.5; color: var(--text-secondary); padding-bottom: 10px; }
+.settings-logout {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; border: 0; border-radius: 14px;
+  background: var(--tint-red); color: var(--tint-red-text);
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.form-error.is-ok { color: var(--tint-green-text); }
+
+.settings-sub { font-size: 14px; font-weight: 800; color: var(--text-primary); margin-top: 6px; }
+.blocked-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border-light); font-weight: 700; color: var(--text-primary); }
+.settings-seg-row { display: flex; gap: 8px; }
+.admin-tab { min-height: 44px; padding: 0 18px; border: 1px solid var(--border-light); border-radius: 999px; background: var(--surface); color: var(--text-secondary); font: inherit; font-weight: 800; cursor: pointer; }
+.admin-tab.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.report-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-primary); }
+.report-status { font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--text-secondary); }
+.report-status.is-open { color: var(--tint-red-text); }
+.report-preview { font-size: 14px; line-height: 1.5; color: var(--text-primary); word-break: break-word; }

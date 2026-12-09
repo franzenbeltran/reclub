@@ -3,18 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reclub — Discover Meets</title>
+  <title>WeClub — Discover Meets</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#3b38f2" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="WeClub" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/meet-hub.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/layout.css" />
 </head>
 <body data-page="discover">
   <main class="app-shell discover-shell">
     <header class="discover-topbar">
-      <a href="index.html" class="icon-btn dark" title="Back to Home" aria-label="Close and return home" style="text-decoration:none;font-size:20px;font-weight:700;">✕</a>
+      <a href="index.html" class="icon-btn dark" title="Back to Home" aria-label="Close and return home" style="text-decoration:none;"><span data-icon="x" data-size="20"></span></a>
       <div class="discover-dropdowns">
         <select class="discover-select" aria-label="Distance">
-          <option value="20" selected>Near Home · 20 km</option>
+          <option value="0" selected>Any distance</option>
+          <option value="20">Near Home · 20 km</option>
+          <option value="5">Near Home · 5 km</option>
           <option value="10">Near Home · 10 km</option>
           <option value="50">Near Home · 50 km</option>
         </select>
@@ -54,18 +67,27 @@
 
     <div class="discover-search-wrap">
       <input type="text" id="discover-search-input" class="discover-search-input" aria-label="Search meets or venues" placeholder="Search meets or venues..." />
-      <button type="button" id="map-view-btn" class="discover-map-btn" title="Map view" aria-label="Map view">📍</button>
+      <button type="button" id="map-view-btn" class="discover-map-btn" title="Map view" aria-label="Map view"><span data-icon="map-pin" data-size="20"></span></button>
     </div>
 
     <div class="modal-overlay" id="discover-filter-modal">
       <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Filter meets">
         <div class="modal-header">
           <h3 class="modal-title">Filter Meets</h3>
-          <button type="button" class="icon-btn dark" id="close-filter-modal" aria-label="Close filters">✕</button>
+          <button type="button" class="icon-btn dark" id="close-filter-modal" aria-label="Close filters"><span data-icon="x" data-size="20"></span></button>
         </div>
         <label class="filter-toggle-row">
           <span>Only shows with open slots</span>
           <input type="checkbox" id="available-only-toggle" />
+        </label>
+        <label class="filter-toggle-row">
+          <span>Meet status</span>
+          <select id="status-filter" class="discover-select" aria-label="Meet status">
+            <option value="all" selected>All</option>
+            <option value="open">Open</option>
+            <option value="ended">Ended</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
         </label>
         <button type="button" class="primary-btn secondary" id="reset-filters-btn">Reset filters</button>
       </div>
@@ -75,28 +97,42 @@
       <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Meet details">
         <div class="modal-header">
           <h3 class="modal-title" id="meet-modal-title">Meet Details</h3>
-          <button type="button" class="icon-btn dark" id="close-meet-modal" aria-label="Close meet details">✕</button>
+          <button type="button" class="icon-btn dark" id="close-meet-modal" aria-label="Close meet details"><span data-icon="x" data-size="20"></span></button>
         </div>
         <p id="meet-modal-club" style="font-size:13px;color:#6b7280;font-weight:600;"></p>
         <p id="meet-modal-status" style="font-size:15px;font-weight:800;"></p>
         <button type="button" class="primary-btn" id="toggle-join-meet-btn">Join Meet</button>
         <button type="button" class="primary-btn secondary" id="open-meet-hub-btn">Open Meet Hub</button>
+        <button type="button" class="primary-btn secondary" id="meet-modal-calendar">Add to calendar</button>
       </div>
     </div>
-    <div id="reclub-nav-host"></div>
+    <div id="weclub-nav-host"></div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/avatar.js"></script>
   <script src="js/db.js"></script>
   <script src="js/url.js"></script>
   <script src="js/map-utils.js"></script>
   <script src="js/auth-guard.js"></script>
   <script src="js/notifications.js"></script>
   <script src="js/nav.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/meet-summary.js"></script>
+  <script src="js/match-generator.js"></script>
+  <script src="js/meet-schedule-ui.js"></script>
+  <script src="js/location.js"></script>
+  <script src="js/chat-ui.js"></script>
+  <script src="js/image-utils.js"></script>
+  <script src="js/chat-actions.js"></script>
+  <script src="js/sheet.js"></script>
+  <script src="js/report-ui.js"></script>
   <script src="js/meet-hub.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

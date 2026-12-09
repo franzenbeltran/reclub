@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeClub — Settings</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#3b38f2" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="WeClub" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/settings.css" />
+</head>
+<body data-page="settings">
+  <main class="app-shell has-nav">
+    <header class="page-header white-bg">
+      <h1 class="page-title">Settings</h1>
+    </header>
+
+    <div class="settings-page">
+      <section class="settings-card" aria-labelledby="set-account">
+        <h2 id="set-account">Account</h2>
+        <p class="settings-note" id="account-line">Signed in as…</p>
+        <form id="password-form" class="stack-form" novalidate>
+          <label class="stack-field">New password
+            <input id="pw-new" class="text-input" type="password" autocomplete="new-password" minlength="6" />
+          </label>
+          <label class="stack-field">Confirm new password
+            <input id="pw-confirm" class="text-input" type="password" autocomplete="new-password" minlength="6" />
+          </label>
+          <p id="pw-msg" class="form-error" role="alert" hidden></p>
+          <button type="submit" class="primary-btn" id="pw-submit">Change password</button>
+        </form>
+        <h3 class="settings-sub">Blocked players</h3>
+        <div id="blocked-list"><p class="settings-note">Loading…</p></div>
+      </section>
+
+      <section class="settings-card" aria-labelledby="set-location">
+        <h2 id="set-location">Location</h2>
+        <p class="settings-note" id="location-line">Not set.</p>
+        <label class="stack-field">Home city
+          <select id="loc-city" class="text-input"></select>
+        </label>
+        <label class="stack-field">Search radius
+          <select id="loc-radius" class="text-input">
+            <option value="5">5 km</option>
+            <option value="10">10 km</option>
+            <option value="20" selected>20 km</option>
+            <option value="50">50 km</option>
+          </select>
+        </label>
+        <div class="settings-actions">
+          <button type="button" class="primary-btn" id="loc-save">Save location</button>
+          <button type="button" class="secondary-btn" id="loc-clear" hidden>Clear location</button>
+        </div>
+        <p class="settings-note">Used when you pick "Near Home" in Discover and to show how far meets are. It never hides meets by itself. Saved on this device only.</p>
+        <p id="loc-msg" class="form-error" role="alert" hidden></p>
+      </section>
+
+      <section class="settings-card" id="install-card" aria-labelledby="set-install" hidden>
+        <h2 id="set-install">Install app</h2>
+        <p class="settings-note" id="install-note">Add WeClub to your home screen to open it like an app.</p>
+        <button type="button" class="primary-btn" id="install-btn">Install WeClub</button>
+      </section>
+
+      <section class="settings-card" aria-labelledby="set-help">
+        <h2 id="set-help">Help</h2>
+        <details><summary>How do I join a meet?</summary><p>Open Discover, pick a meet and tap Join. You will be added to its chat.</p></details>
+        <details><summary>How do matches get created?</summary><p>Organizers use Generate matches inside the meet to build a round robin.</p></details>
+        <details><summary>How do kudos work?</summary><p>After a meet ends you can give kudos to players you enjoyed playing with.</p></details>
+        <p class="settings-note">Still stuck? Message WeClub Feedback from your <a href="inbox.html">Chats</a>.</p>
+      </section>
+
+      <section class="settings-card">
+        <button type="button" class="settings-logout" id="logout-btn"><span data-icon="log-out" data-size="18"></span> Log out</button>
+      </section>
+    </div>
+
+    <div id="weclub-nav-host"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/url.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/location.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

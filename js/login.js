@@ -1,5 +1,5 @@
 /* =========================================================
-   Reclub Web App - Login / Registration page controller
+   WeClub Web App - Login / Registration page controller
    ========================================================= */
 (function () {
   "use strict";
@@ -34,7 +34,7 @@
       subtitle: "Sign in to join meets, give kudos, and chat with your club."
     },
     register: {
-      title: "Join Reclub",
+      title: "Join WeClub",
       subtitle: "Create your player profile and start playing in under a minute."
     }
   };
@@ -386,7 +386,7 @@
         await window.DB.updatePassword(v.password);
         $("reset-password").value = "";
         $("reset-confirm").value = "";
-        showMsg("Password updated. Taking you to Reclub…", false);
+        showMsg("Password updated. Taking you to WeClub…", false);
         setTimeout(() => location.replace(next), 900);
       } catch (err) {
         showMsg(friendlyAuthError(err), true);

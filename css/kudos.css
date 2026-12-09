@@ -1,14 +1,14 @@
 /* =========================================================
-   Reclub Web App - Kudos Search & Filter Stylesheet
+   WeClub Web App - Kudos Search & Filter Stylesheet
    ========================================================= */
 
 .kudos-give-note {
   margin-top: 14px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #f8fafc;
-  border: 1px solid #e5e7eb;
-  color: #6b7280;
+  background: var(--surface-2);
+  border: 1px solid var(--border-light);
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.45;
@@ -16,8 +16,8 @@
 }
 
 .kudos-controls-panel {
-  background: #f8fafc;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border-light);
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -28,15 +28,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #ffffff;
-  border: 1.5px solid #e5e7eb;
+  background: var(--surface);
+  border: 1.5px solid var(--border-light);
   border-radius: 14px;
   padding: 10px 12px;
   transition: border-color 0.15s ease;
 }
 
 .kudos-search-box:focus-within {
-  border-color: var(--reclub-blue);
+  border-color: var(--weclub-blue);
 }
 
 .kudos-search-input {
@@ -51,12 +51,12 @@
 
 .kudos-clear-btn {
   border: none;
-  background: #f3f4f6;
-  color: #4b5563;
+  background: var(--surface-2);
+  color: var(--text-secondary);
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   display: none;
   align-items: center;
@@ -81,9 +81,9 @@
 }
 
 .kudos-chip {
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #374151;
+  border: 1px solid var(--border-light);
+  background: var(--surface);
+  color: var(--text-secondary);
   border-radius: 999px;
   padding: 7px 13px;
   font-size: 12px;
@@ -93,19 +93,19 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease), box-shadow 0.15s var(--ease), transform 0.15s var(--ease), opacity 0.15s var(--ease);
 }
 
 .kudos-chip.active {
-  background: var(--reclub-green);
-  border-color: var(--reclub-green);
-  color: #064e3b;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
 }
 
 .kudos-chip.auto {
-  border-color: var(--reclub-blue);
-  color: var(--reclub-blue);
-  box-shadow: inset 0 0 0 1px var(--reclub-blue);
+  border-color: var(--weclub-blue);
+  color: var(--weclub-blue);
+  box-shadow: inset 0 0 0 1px var(--weclub-blue);
 }
 
 /* Secondary Sort & Threshold Row */
@@ -120,13 +120,13 @@
 .kudos-select {
   flex: 1;
   min-width: 130px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
   border-radius: 10px;
   padding: 7px 10px;
   font-size: 12px;
   font-weight: 700;
-  color: #374151;
+  color: var(--text-secondary);
   outline: none;
   cursor: pointer;
 }
@@ -151,8 +151,8 @@
 
 .player-card {
   padding: 14px 16px;
-  border-bottom: 1px solid #f1f3f6;
-  background: #ffffff;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -161,7 +161,7 @@
 }
 
 .player-card:hover {
-  background: #fafbfc;
+  background: var(--surface);
 }
 
 .player-card-top {
@@ -182,9 +182,9 @@
   width: 24px;
   height: 24px;
   border-radius: 8px;
-  background: #f3f4f6;
-  color: #374151;
-  font-size: 11px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 12px;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -198,13 +198,13 @@
 }
 
 .player-rank-badge.top-2 {
-  background: #e5e7eb;
-  color: #1f2937;
+  background: var(--surface-3);
+  color: var(--text-primary);
 }
 
 .player-rank-badge.top-3 {
   background: #fed7aa;
-  color: #9a3412;
+  color: var(--tint-amber-text);
 }
 
 .player-avatar {
@@ -247,8 +247,8 @@
 }
 
 .kudos-score-pill {
-  background: var(--reclub-blue-soft);
-  color: var(--reclub-blue);
+  background: var(--weclub-blue-soft);
+  color: var(--weclub-blue);
   font-size: 13px;
   font-weight: 800;
   padding: 4px 10px;
@@ -256,7 +256,7 @@
 }
 
 .kudos-score-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-secondary);
   margin-top: 3px;
@@ -271,18 +271,18 @@
 }
 
 .kudos-stat-tag {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 4px 8px;
   border-radius: 8px;
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--surface-2);
+  color: var(--text-secondary);
 }
 
 .kudos-stat-tag.focused {
-  background: #dcfce7;
-  color: #166534;
-  border: 1px solid #86efac;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  border: 1px solid #c7c9fb;
 }
 
 /* Modal Stat Breakdown */
@@ -306,37 +306,37 @@
 .stat-bar-track {
   width: 100%;
   height: 8px;
-  background: #f3f4f6;
+  background: var(--surface-2);
   border-radius: 999px;
   overflow: hidden;
 }
 
 .stat-bar-fill {
   height: 100%;
-  background: var(--reclub-green);
+  background: var(--primary);
   border-radius: 999px;
 }
 
 .give-kudos-btn {
-  background: #eef0ff;
-  color: var(--reclub-blue);
+  background: var(--primary-soft);
+  color: var(--weclub-blue);
   border: none;
   border-radius: 999px;
   padding: 4px 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
 }
 
 .give-kudos-btn:hover {
-  background: #dfe3ff;
+  background: var(--surface-3);
 }
 
 .you-badge {
   display: inline-block;
-  background: #e0e7ff;
+  background: var(--primary-soft);
   color: #3730a3;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.04em;
   text-transform: uppercase;

@@ -4,7 +4,7 @@ import { createApp, readStore, writeStore } from "./helpers/app.mjs";
 describe("notification helper module", () => {
   it("builds the documented deep links", () => {
     const app = createApp();
-    const n = app.window.ReclubNotifications;
+    const n = app.window.WeClubNotifications;
     expect(n.destination({ linkPage: "discover.html", linkId: "m-1" })).toBe("discover.html?meet=m-1");
     expect(n.destination({ linkPage: "feed.html", linkId: "post-2" })).toBe("feed.html?post=post-2");
     expect(n.destination({ linkPage: "inbox.html", linkId: "t-6" })).toBe("inbox.html?thread=t-6");
@@ -15,7 +15,7 @@ describe("notification helper module", () => {
 
   it("escapes notification content before rendering", () => {
     const app = createApp();
-    const html = app.window.ReclubNotifications.renderList([
+    const html = app.window.WeClubNotifications.renderList([
       { id: "n-x", type: "system", title: "<img src=x onerror=alert(1)>", body: "<b>hi</b>", isRead: false, createdAt: new Date().toISOString() }
     ]);
     expect(html).not.toContain("<img");

@@ -9,7 +9,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, "../../..");
 
 const APP_SCRIPTS = [
+  "js/icons.js",
   "js/data.js",
+  "js/avatar.js",
   "js/url.js",
   "js/map-utils.js",
   "js/db.js",
@@ -20,7 +22,7 @@ const HTML = `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"></head>
 <body data-page="discover">
-  <div id="reclub-nav-host"></div>
+  <div id="weclub-nav-host"></div>
   <div id="feed-list"></div>
 </body>
 </html>`;
@@ -67,7 +69,7 @@ export function createApp(options = {}) {
   });
 
   let data = null;
-  try { data = window.eval("RECLUB_DATA"); } catch (e) { data = null; }
+  try { data = window.eval("WECLUB_DATA"); } catch (e) { data = null; }
 
   return {
     dom,
@@ -81,7 +83,7 @@ export function createApp(options = {}) {
 }
 
 export function storageKey(name) {
-  return "reclub_v3_" + name;
+  return "weclub_v3_" + name;
 }
 
 export function readStore(app, name, fallback = []) {

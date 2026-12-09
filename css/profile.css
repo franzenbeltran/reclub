@@ -1,5 +1,5 @@
 /* =========================================================
-   Reclub Web App - Player profile view
+   WeClub Web App - Player profile view
    ========================================================= */
 
 .app-shell.profile-shell {
@@ -35,7 +35,7 @@
 }
 
 .profile-topbar .icon-btn.active {
-  color: #2563eb;
+  color: var(--link);
   background: rgba(37, 99, 235, 0.1);
 }
 
@@ -46,7 +46,7 @@
   z-index: 40;
   min-width: 190px;
   padding: 6px;
-  background: #ffffff;
+  background: var(--surface);
   border-radius: 14px;
   box-shadow: var(--shadow-float);
 }
@@ -71,7 +71,7 @@
 }
 
 .profile-menu button:hover {
-  background: #f3f4f6;
+  background: var(--surface-2);
 }
 
 .profile-content {
@@ -96,7 +96,7 @@
   width: 104px;
   height: 104px;
   border-radius: 50%;
-  background: var(--reclub-blue);
+  background: var(--weclub-blue);
   color: #ffffff;
   box-shadow: 0 10px 26px rgba(17, 24, 39, 0.16);
   overflow: visible;
@@ -123,7 +123,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--reclub-green);
+  background: var(--weclub-green);
   border: 3px solid #ffffff;
   box-sizing: content-box;
 }
@@ -157,7 +157,7 @@
   display: inline-flex;
   width: 16px;
   height: 16px;
-  color: #6b7280;
+  color: var(--text-muted);
 }
 
 .profile-gender-icon svg {
@@ -182,7 +182,7 @@
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: #2563eb;
+  color: var(--link);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -236,7 +236,7 @@
 .sport-card {
   padding: 16px;
   border-radius: 18px;
-  background: #ffffff;
+  background: var(--surface);
   box-shadow: var(--shadow-soft);
 }
 
@@ -254,8 +254,8 @@
   width: 44px;
   height: 44px;
   border-radius: 13px;
-  background: #eef2ff;
-  color: #2563eb;
+  background: var(--primary-soft);
+  color: var(--link);
 }
 
 .sport-card-icon svg {
@@ -284,7 +284,7 @@
 .sport-card-chevron {
   display: flex;
   flex: none;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .sport-card-chevron svg {
@@ -298,7 +298,7 @@
   gap: 16px;
   margin-top: 14px;
   padding-top: 13px;
-  border-top: 1px solid #f1f3f6;
+  border-top: 1px solid var(--border-light);
 }
 
 .profile-stat {
@@ -307,7 +307,7 @@
   gap: 7px;
   font-size: 13px;
   font-weight: 700;
-  color: #374151;
+  color: var(--text-secondary);
 }
 
 .profile-stat-value {
@@ -317,8 +317,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #e0edff;
-  color: #1d4ed8;
+  background: var(--primary-soft);
+  color: var(--link);
   font-size: 12px;
   font-weight: 800;
 }
@@ -368,7 +368,7 @@
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
-  color: #374151;
+  color: var(--text-secondary);
 }
 
 /* ---------------- Empty / state ---------------- */
@@ -388,7 +388,7 @@
   margin: 26px 18px;
   padding: 34px 22px;
   border-radius: 20px;
-  background: #ffffff;
+  background: var(--surface);
   box-shadow: var(--shadow-soft);
   text-align: center;
 }
@@ -407,4 +407,399 @@
 
 .profile-state .primary-btn {
   margin-top: 8px;
+}
+
+/* =========================================================
+   My Profile (profile-me.html)
+   ========================================================= */
+
+.app-shell.profile-me-shell {
+  background: var(--bg-page);
+}
+
+.profile-me-hero {
+  padding-top: 26px;
+}
+
+.profile-me-bio {
+  max-width: 320px;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.profile-sports-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 2px 10px;
+}
+
+.profile-sports-head .profile-section-title {
+  margin: 0;
+}
+
+.add-sport-btn {
+  padding: 6px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.add-sport-btn:hover {
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.add-sport-btn:focus-visible {
+  outline: 3px solid rgba(59, 56, 242, 0.35);
+  outline-offset: 2px;
+}
+
+/* ---------------- My Profile sport cards ---------------- */
+
+.pm-sport-card {
+  padding: 16px;
+}
+
+.pm-dupr-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pm-dupr-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.pm-dupr-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.pm-stat-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.pm-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.pm-stat-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--link);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.pm-empty {
+  padding: 26px 20px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+  text-align: center;
+}
+
+.pm-empty-title {
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.pm-empty p {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* ---------------- My Profile bottom nav ---------------- */
+
+.profile-bottom-nav {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  width: calc(100% - 32px);
+  max-width: 398px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-float);
+}
+
+.profile-nav-item {
+  flex: 1;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.profile-nav-item.active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.profile-nav-item.active .profile-nav-avatar {
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.profile-nav-item:focus-visible {
+  outline: 3px solid rgba(59, 56, 242, 0.35);
+  outline-offset: 2px;
+}
+
+.profile-nav-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--weclub-blue);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  overflow: hidden;
+}
+
+.profile-nav-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+
+/* ---------------- My Profile editing ---------------- */
+
+.pm-edit-btn {
+  margin-top: 12px;
+  padding: 7px 16px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pm-edit-btn:hover { background: #f3f4f6; }
+
+button.pm-sport-edit {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pm-remove-btn {
+  border: 0;
+  background: transparent;
+  color: var(--tint-red-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.pm-edit-btn:focus-visible,
+.pm-remove-btn:focus-visible,
+button.pm-sport-edit:focus-visible {
+  outline: 3px solid rgba(59, 56, 242, 0.35);
+  outline-offset: 2px;
+}
+
+/* ---------------- My Profile avatar upload ---------------- */
+
+.pm-avatar-btn {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pm-avatar-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-soft);
+}
+
+.pm-avatar-badge svg { width: 16px; height: 16px; }
+
+.pm-avatar-btn:focus-visible {
+  outline: 3px solid rgba(59, 56, 242, 0.35);
+  outline-offset: 3px;
+}
+
+.pm-avatar-preview {
+  display: flex;
+  justify-content: center;
+}
+
+/* ---------------- Social: friends, invites, blocked ---------------- */
+
+.profile-action.is-on {
+  background: var(--primary-soft);
+  color: var(--weclub-blue);
+}
+
+.profile-action:disabled { opacity: 0.6; cursor: default; }
+
+.profile-blocked {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.invite-list { display: flex; flex-direction: column; gap: 8px; }
+
+.invite-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+}
+
+.invite-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.invite-row-text strong {
+  font-size: 14px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-people { display: flex; flex-direction: column; gap: 8px; }
+
+.pm-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+}
+
+.pm-person-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.pm-person-name {
+  font-size: 14px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-person-sub { font-size: 12px; color: var(--text-secondary); }
+
+.pm-person-avatar {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  overflow: hidden;
+}
+
+.pm-person-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.pm-person-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+
+.pm-person-actions .pm-edit-btn { margin-top: 0; }
+
+.pm-person-actions .pm-primary {
+  background: var(--weclub-blue);
+  border-color: var(--weclub-blue);
+  color: #ffffff;
 }

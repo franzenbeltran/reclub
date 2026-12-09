@@ -1,24 +1,33 @@
 /* =========================================================
-   Reclub Web App - Notification list rendering + deep links
+   WeClub Web App - Notification list rendering + deep links
    Used by nav.js (popover inbox) on every page.
    ========================================================= */
 (function () {
   "use strict";
 
   const ICONS = {
-    message: "💬",
-    comment: "💬",
-    reaction: "✌️",
-    kudos: "👏",
-    meet_update: "📅",
-    meet_cancel: "⚠️",
-    match: "🏓",
-    waitlist: "🎟️",
-    participant_join: "🙋",
-    participant_leave: "👋",
-    club_announcement: "📣",
-    invite: "✉️",
-    system: "🔔"
+    message: "message",
+    comment: "message",
+    reaction: "heart",
+    kudos: "thumbs-up",
+    meet_update: "calendar",
+    meet_cancel: "alert",
+    meet_ended: "award",
+    meet_reminder: "clock",
+    join_request: "user-plus",
+    join_approved: "user-check",
+    join_declined: "alert",
+    kudos_closing: "award",
+    match: "paddle",
+    waitlist: "ticket",
+    participant_join: "user-check",
+    participant_leave: "log-out",
+    club_announcement: "megaphone",
+    invite: "mail",
+    meet_invite: "mail",
+    friend_request: "user-plus",
+    friend_accept: "user-plus",
+    system: "bell"
   };
 
   function esc(value) {
@@ -59,7 +68,7 @@
   function renderList(list) {
     if (!list || !list.length) {
       return `<div class="notif-empty">
-        <span class="notif-empty-icon">🔔</span>
+        <span class="notif-empty-icon">${wcIcon("bell", { size: 40 })}</span>
         <p>You're all caught up. Meet invites, kudos, and replies will show up here.</p>
       </div>`;
     }
@@ -67,7 +76,7 @@
       const icon = ICONS[n.type] || ICONS.system;
       const unread = !n.isRead;
       return `<button type="button" class="notification-item${unread ? " unread" : ""}" data-notification-id="${esc(n.id)}">
-        <span class="notification-icon" aria-hidden="true">${icon}</span>
+        <span class="notification-icon" aria-hidden="true">${wcIcon(icon, { size: 20 })}</span>
         <span class="notification-main">
           <span class="notification-title">${esc(n.title || "Notification")}</span>
           ${n.body ? `<span class="notification-text">${esc(n.body)}</span>` : ""}
@@ -99,7 +108,7 @@
     });
   }
 
-  window.ReclubNotifications = {
+  window.WeClubNotifications = {
     icons: ICONS,
     timeAgo,
     destination,

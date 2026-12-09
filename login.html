@@ -4,7 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3b38f2" />
-  <title>Reclub - Sign In</title>
+  <title>WeClub - Sign In</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#3b38f2" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="WeClub" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/auth.css" />
 </head>
@@ -16,9 +26,9 @@
 
     <section class="auth-card" id="auth-card" aria-label="Authentication">
       <div class="auth-brand">
-        <div class="auth-logo" aria-hidden="true">R</div>
+        <div class="auth-logo" aria-hidden="true">W</div>
         <div class="auth-brand-text">
-          <span class="auth-eyebrow">Reclub</span>
+          <span class="auth-eyebrow">WeClub</span>
           <h1 class="auth-title" id="auth-title">Welcome back</h1>
           <p class="auth-subtitle" id="auth-subtitle">Sign in to join meets, give kudos, and chat with your club.</p>
         </div>
@@ -243,10 +253,13 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/avatar.js"></script>
   <script src="js/db.js"></script>
   <script src="js/url.js"></script>
   <script src="js/login.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

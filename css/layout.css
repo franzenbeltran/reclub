@@ -1,0 +1,394 @@
+/* =========================================================
+   WeClub Web App - Adaptive layout
+   Phone (< 768px): the original single column + floating bottom nav.
+   Tablet/Desktop (>= 768px): left sidebar nav, wider content.
+   Desktop (>= 1024px): two-pane Inbox, multi-column grids.
+   Loaded last on every app page (not login.html).
+   Follows the ui-ux-pro-max rules: 44px touch targets, visible focus,
+   reduced motion, a z-index scale, no horizontal scroll, 16px inputs.
+   ========================================================= */
+
+:root {
+  --side-w: 248px;
+  --z-content: 10;
+  --z-sticky: 20;
+  --z-sidebar: 45;
+  --z-nav: 50;
+  --z-overlay: 90;
+}
+
+/* ---------- Global accessibility / touch rules (all sizes) ---------- */
+
+.icon-btn,
+.nav-item,
+.profile-nav-item,
+.popover-link,
+.thread-item,
+.discover-tab,
+.filter-pill {
+  min-height: 44px;
+}
+
+.icon-btn { min-width: 44px; }
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button,
+[role="button"],
+[role="tab"],
+summary,
+select,
+label[for],
+input[type="checkbox"],
+input[type="radio"] {
+  cursor: pointer;
+}
+
+button:disabled,
+.primary-btn:disabled {
+  cursor: not-allowed;
+}
+
+/* One visible focus treatment for every interactive element. */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--weclub-blue);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--weclub-blue);
+  outline-offset: 1px;
+  box-shadow: var(--focus-ring);
+}
+
+button[aria-busy="true"] {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ui-ux-pro-max: every tappable control gets a 44x44px hit area. */
+.feed-action-btn,
+.kudos-select,
+.promo-cta,
+.feature-link,
+.discover-inline-btn,
+.inbox-filter-card,
+.discover-select,
+.discover-map-btn,
+.profile-action,
+.pm-edit-btn,
+.add-sport-btn,
+.kudos-chip,
+.primary-btn,
+.date-filter-btn {
+  min-height: 44px;
+}
+
+.date-filter-btn,
+.discover-map-btn,
+.profile-action {
+  min-width: 44px;
+}
+
+
+.club-section-link,
+.venue-hero-club,
+.venue-card-name,
+.feature-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.feed-action-btn,
+.inbox-filter-card,
+.kudos-chip,
+.pm-edit-btn,
+.add-sport-btn,
+.promo-cta,
+.discover-inline-btn,
+.profile-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.filter-toggle-row {
+  min-height: 44px;
+  align-items: center;
+}
+
+/* iOS zooms into inputs under 16px. */
+@media (max-width: 767px) {
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  input[type="password"],
+  input:not([type]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* ---------- Sidebar (hidden on phones) ---------- */
+
+.side-nav { display: none; }
+
+@media (min-width: 768px) {
+  /* Phone nav is replaced by the sidebar. */
+  .floating-nav-container,
+  .profile-bottom-nav {
+    display: none !important;
+  }
+
+  body[data-page] {
+    padding-left: var(--side-w);
+    background: var(--bg-page);
+  }
+
+  .side-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--side-w);
+    padding: 20px 14px;
+    background: var(--surface);
+    border-right: 1px solid var(--border-light);
+    z-index: var(--z-sidebar);
+    overflow-y: auto;
+  }
+
+  .side-nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 10px 18px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+
+  .side-nav-logo {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--weclub-blue);
+    color: var(--weclub-yellow);
+    font-size: 20px;
+    font-weight: 900;
+  }
+
+  .side-nav-links {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .side-nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .side-nav-item span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .side-nav-item:hover { background: #f0f2f5; }
+
+  .side-nav-item.active {
+    background: var(--primary-soft);
+    color: var(--weclub-blue);
+  }
+
+  .side-nav-item .nav-unread-badge {
+    position: static;
+    margin-left: auto;
+    box-shadow: none;
+  }
+
+  .side-nav-more { margin-top: auto; }
+
+  /* Content column. */
+  .app-shell,
+  .app-shell.discover-shell,
+  .app-shell.discover-shell.has-nav,
+  .app-shell.profile-me-shell {
+    max-width: 760px;
+    margin: 0 auto;
+    padding-bottom: 40px !important;
+    box-shadow: none;
+  }
+
+  .app-shell { background: var(--bg-page); }
+  .app-shell.discover-shell { background: #ffffff; }
+
+  /* The popover menu anchors to the sidebar instead of the bottom pill. */
+  .popover-menu {
+    left: 12px;
+    bottom: 12px;
+    transform: none;
+    margin-left: 0;
+    width: 320px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+  }
+
+  /* Discover search bar sticks inside the column instead of floating over it. */
+  .discover-search-wrap,
+  .has-nav .discover-search-wrap {
+    position: sticky;
+    bottom: 16px;
+    left: auto;
+    transform: none;
+    margin: 16px auto 0;
+    width: calc(100% - 32px);
+    max-width: 560px;
+  }
+
+  .toast-host,
+  .weclub-toast-host { bottom: 24px; }
+
+  .club-grid,
+  .venue-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Wide screens ---------- */
+
+@media (min-width: 1100px) {
+  .app-shell,
+  .app-shell.discover-shell,
+  .app-shell.discover-shell.has-nav,
+  .app-shell.profile-me-shell {
+    max-width: 920px;
+  }
+
+  .club-grid,
+  .venue-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Inbox: list + chat side by side ---------- */
+
+@media (min-width: 1024px) {
+  body[data-page="inbox"] .app-shell {
+    max-width: none;
+    margin: 0;
+    padding-bottom: 0 !important;
+    display: grid;
+    grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+    min-height: 100vh;
+  }
+
+  body[data-page="inbox"] .app-shell > .page-header,
+  body[data-page="inbox"] .app-shell > .inbox-search,
+  body[data-page="inbox"] .app-shell > .inbox-filter-grid,
+  body[data-page="inbox"] .app-shell > .thread-list {
+    grid-column: 1;
+    background: var(--surface);
+  }
+
+  body[data-page="inbox"] .app-shell > .thread-list {
+    align-self: stretch;
+    border-right: 1px solid var(--border-light);
+  }
+
+  body[data-page="inbox"] .app-shell > .page-header,
+  body[data-page="inbox"] .app-shell > .inbox-search,
+  body[data-page="inbox"] .app-shell > .inbox-filter-grid {
+    border-right: 1px solid var(--border-light);
+  }
+
+  /* The chat becomes a permanent right pane instead of a full-screen overlay. */
+  body[data-page="inbox"] #chat-modal.modal-overlay {
+    display: flex;
+    position: sticky;
+    top: 0;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    height: 100vh;
+    inset: auto;
+    z-index: var(--z-content);
+    background: var(--surface);
+  }
+
+  body[data-page="inbox"] #chat-modal .chat-screen {
+    max-width: none;
+    width: 100%;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  body[data-page="inbox"] #chat-modal:not(.open) .chat-screen { display: none; }
+
+  body[data-page="inbox"] #chat-modal:not(.open)::before {
+    content: "Select a chat to start messaging";
+    margin: auto;
+    color: var(--text-secondary);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  body[data-page="inbox"] #close-chat-modal { display: none; }
+
+  /* Page scroll is never locked by the (now inline) chat. */
+  body[data-page="inbox"].has-open-overlay { overflow: auto; }
+
+  .thread-item.is-active { background: #e7f0ff; }
+}

@@ -12,7 +12,10 @@ desktop.ini
 .env.*
 *.local
 
-# Node (tests/tooling, if added later)
+# Local tool settings
+.claude/
+
+# Node (tests/tooling)
 node_modules/
 npm-debug.log*
 playwright-report/

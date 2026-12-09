@@ -1,21 +1,32 @@
 /* =========================================================
-   Reclub Web App - Mock Data & State Helpers
+   WeClub Web App - Mock Data & State Helpers
    ========================================================= */
 
 const DATA_VERSION = 3;
-const STATE_PREFIX = "reclub_v" + DATA_VERSION + "_";
+const STATE_PREFIX = "weclub_v" + DATA_VERSION + "_";
+
+/* Message reactions (user-facing emoji, not UI icons). */
+const CHAT_REACTIONS = [
+  { key: "like", glyph: "\u{1F44D}", label: "Like" },
+  { key: "love", glyph: "\u2764\uFE0F", label: "Love" },
+  { key: "haha", glyph: "\u{1F602}", label: "Haha" },
+  { key: "wow", glyph: "\u{1F62E}", label: "Wow" },
+  { key: "sad", glyph: "\u{1F622}", label: "Sad" },
+  { key: "angry", glyph: "\u{1F621}", label: "Angry" }
+];
+window.CHAT_REACTIONS = CHAT_REACTIONS;
 
 const KUDOS_STATS = [
-  { key: "all", label: "All Kudos", icon: "🏆" },
-  { key: "driving", label: "Driving", icon: "⚡" },
-  { key: "serve", label: "Serve", icon: "🚀" },
-  { key: "dinking", label: "Dinking", icon: "🎯" },
-  { key: "volley", label: "Volley", icon: "🛡️" },
-  { key: "dropShot", label: "3rd Shot Drop", icon: "💧" },
-  { key: "sportsmanship", label: "Sportsmanship", icon: "🤝" }
+  { key: "all", label: "All Kudos", icon: "award" },
+  { key: "driving", label: "Driving", icon: "zap" },
+  { key: "serve", label: "Serve", icon: "rocket" },
+  { key: "dinking", label: "Dinking", icon: "target" },
+  { key: "volley", label: "Volley", icon: "shield" },
+  { key: "dropShot", label: "3rd Shot Drop", icon: "droplet" },
+  { key: "sportsmanship", label: "Sportsmanship", icon: "heart" }
 ];
 
-const RECLUB_DATA = {
+const WECLUB_DATA = {
   user: {
     name: "Swenth Ash Peter Fernandez",
     initials: "SF",
@@ -93,18 +104,18 @@ const RECLUB_DATA = {
       logoText: "LUZZ",
       logoBg: "#9333ea",
       logoColor: "#ffffff",
-      description: "Tournament-style play and pro exhibitions, including the Reclub vs. The World tour stops.",
+      description: "Tournament-style play and pro exhibitions, including the WeClub vs. The World tour stops.",
       location: "Luzz Pro Tour",
       city: "Cebu City"
     },
     {
       id: "c-reclub",
-      name: "Reclub Vs. The World",
-      logoText: "RECLUB",
+      name: "WeClub Vs. The World",
+      logoText: "WECLUB",
       logoBg: "#0284c7",
       logoColor: "#ffffff",
-      description: "The traveling Reclub squad. Community meets, international friendlies, and tour updates.",
-      location: "Reclub Arena",
+      description: "The traveling WeClub squad. Community meets, international friendlies, and tour updates.",
+      location: "WeClub Arena",
       city: "Cebu City"
     }
   ],
@@ -176,7 +187,7 @@ const RECLUB_DATA = {
     {
       id: "v-reclub",
       clubId: "c-reclub",
-      name: "Reclub Arena",
+      name: "WeClub Arena",
       address: "Cebu Business Park",
       city: "Cebu City",
       lat: 10.3180,
@@ -270,7 +281,7 @@ const RECLUB_DATA = {
       name: "Hai Nguyen",
       initials: "HN",
       avatarColor: "#0284c7",
-      club: "Reclub Vs. The World",
+      club: "WeClub Vs. The World",
       location: "Vietnam Tour",
       dupr: 4.40,
       kudos: { driving: 55, serve: 48, dinking: 43, volley: 46, dropShot: 44, sportsmanship: 49 }
@@ -520,8 +531,8 @@ const RECLUB_DATA = {
     },
     {
       id: "t-8",
-      title: "Reclub Feedback",
-      preview: "Let us know how we can improve Reclub.",
+      title: "WeClub Feedback",
+      preview: "Let us know how we can improve WeClub.",
       date: "Jul 14",
       category: "direct",
       unread: false,
@@ -851,7 +862,7 @@ function buildDiscoverDates() {
   return dates;
 }
 
-RECLUB_DATA.discoverDates = buildDiscoverDates();
+WECLUB_DATA.discoverDates = buildDiscoverDates();
 
 /* Escape user-entered text before inserting it into markup. */
 function escapeHtml(value) {
@@ -875,7 +886,7 @@ window.safeColor = safeColor;
 
 /* Venue <option> list shared by Create Meet and Edit Meet. */
 function venueOptionsHtml(selectedId, venues) {
-  const list = venues && venues.length ? venues : (RECLUB_DATA.venues || []);
+  const list = venues && venues.length ? venues : (WECLUB_DATA.venues || []);
   const options = list.map((v) => {
     const value = v.id || v.name;
     const city = v.city || v.address || "";
@@ -889,7 +900,7 @@ window.venueOptionsHtml = venueOptionsHtml;
 function clearLegacyState() {
   try {
     Object.keys(localStorage)
-      .filter((key) => key.startsWith("reclub_") && !key.startsWith(STATE_PREFIX))
+      .filter((key) => key.startsWith("weclub_") && !key.startsWith(STATE_PREFIX))
       .forEach((key) => localStorage.removeItem(key));
   } catch (e) {}
 }
@@ -926,16 +937,16 @@ window.debounce = debounce;
 /* Lightweight, accessible toast used instead of blocking alert() dialogs. */
 function showToast(message, type) {
   if (!message) return;
-  let host = document.getElementById("reclub-toast-host");
+  let host = document.getElementById("weclub-toast-host");
   if (!host) {
     host = document.createElement("div");
-    host.id = "reclub-toast-host";
-    host.className = "reclub-toast-host";
+    host.id = "weclub-toast-host";
+    host.className = "weclub-toast-host";
     document.body.appendChild(host);
   }
   const toast = document.createElement("div");
-  toast.className = "reclub-toast" + (type === "error" ? " is-error" : "");
-  toast.setAttribute("role", "status");
+  toast.className = "weclub-toast" + (type === "error" ? " is-error" : "");
+  toast.setAttribute("role", type === "error" ? "alert" : "status");
   toast.textContent = message;
   host.appendChild(toast);
   requestAnimationFrame(() => toast.classList.add("show"));

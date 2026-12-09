@@ -1,5 +1,5 @@
 /* =========================================================
-   Reclub Web App - Discover map helpers
+   WeClub Web App - Discover map helpers
    Pure helpers so duplicate/nearby venue grouping can be tested
    without a live Leaflet map or tile server.
    ========================================================= */
@@ -54,5 +54,5 @@
     }));
   }
 
-  window.ReclubMap = { DEFAULT_CENTER, groupMeetsByLocation };
+  window.WeClubMap = { DEFAULT_CENTER, groupMeetsByLocation };
 })();

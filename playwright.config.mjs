@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const PORT = Number(process.env.RECLUB_TEST_PORT || 4173);
+const PORT = Number(process.env.WECLUB_TEST_PORT || 4173);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const CHANNEL = process.env.PW_CHANNEL || "msedge";
 
@@ -26,8 +26,8 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 30000,
     env: {
-      RECLUB_TEST_PORT: String(PORT),
-      RECLUB_TEST_DEMO: "1"
+      WECLUB_TEST_PORT: String(PORT),
+      WECLUB_TEST_DEMO: "1"
     }
   },
   projects: [

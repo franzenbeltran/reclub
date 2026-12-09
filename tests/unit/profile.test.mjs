@@ -16,8 +16,8 @@ function profileApp() {
 }
 
 function helpers(app) {
-  const api = app.window.ReclubProfile;
-  if (!api) throw new Error("ReclubProfile helpers were not exposed");
+  const api = app.window.WeClubProfile;
+  if (!api) throw new Error("WeClubProfile helpers were not exposed");
   return api;
 }
 

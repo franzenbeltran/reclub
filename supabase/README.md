@@ -11,7 +11,7 @@ This app is static. Supabase provides Postgres, Auth, and Realtime.
 Edit `js/supabase-config.js`:
 
 ```js
-window.RECLUB_SUPABASE = {
+window.WECLUB_SUPABASE = {
   url: "https://YOUR_PROJECT.supabase.co",
   anonKey: "YOUR_ANON_PUBLIC_KEY"
 };
@@ -37,21 +37,38 @@ In Supabase SQL Editor, run these files in order:
 13. `supabase/migrations/0013_club_members.sql`
 14. `supabase/migrations/0014_notifications_extra.sql`
 15. `supabase/migrations/0015_player_profiles.sql`
+16. `supabase/migrations/0016_profile_me.sql`
+17. `supabase/migrations/0017_social.sql`
+18. `supabase/migrations/0018_match_generation.sql`
+19. `supabase/migrations/0019_meet_end.sql`
+20. `supabase/migrations/0020_chat_actions.sql`
+21. `supabase/migrations/0021_kudos_per_giver.sql`
+22. `supabase/migrations/0022_kudos_24h_window.sql`
+23. `supabase/migrations/0023_thread_previews.sql`
+24. `supabase/migrations/0024_reminders.sql`
+25. `supabase/migrations/0025_join_modes.sql`
+26. `supabase/migrations/0026_moderation.sql`
+27. `supabase/migrations/0027_media.sql`
 
 > Note: Creating `0012_security_hardening.sql`, `0013_club_members.sql`,
-> `0014_notifications_extra.sql`, or `0015_player_profiles.sql` locally does
-> **not** apply them to your hosted Supabase project. Run them in the Supabase
-> SQL Editor in order before relying on these database protections in
-> production. Until `0013` runs, real-mode club membership is unavailable; the
-> app falls back to the player's primary club only. Until `0014` runs,
-> organizer join/leave and club-announcement notifications are unavailable, and
-> announcement authors are only author-checked rather than required to be club
-> members. Until `0015` runs, player profiles have no username/gender/age/
-> avatar columns and no `player_sports` table; the profile page will fail to
-> load sports (it still falls back to `players.sports` for the sport list).
+> `0014_notifications_extra.sql`, `0015_player_profiles.sql`, or
+> `0016_profile_me.sql` locally does **not** apply them to your hosted Supabase
+> project. Run them in the Supabase SQL Editor in order before relying on these
+> database protections in production. Until `0013` runs, real-mode club
+> membership is unavailable; the app falls back to the player's primary club
+> only. Until `0014` runs, organizer join/leave and club-announcement
+> notifications are unavailable, and announcement authors are only
+> author-checked rather than required to be club members. Until `0015` runs,
+> player profiles have no username/gender/age/avatar columns and no
+> `player_sports` table; the profile page will fail to load sports (it still
+> falls back to `players.sports` for the sport list). Until `0016` runs, My
+> Profile cards show "Not connected" for DUPR and zero Drive/Serve/Returning
+> counts, and the bio line is hidden. Until `0017` runs, Add friend, Invite,
+> Report, and Block show a message asking you to run it (everything else keeps
+> working).
 
 `0002`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, `0014`,
-and `0015` are idempotent (safe to re-run). `0008` adds the core tables to the
+`0015`, `0016`, `0017`, `0018`, `0019`, `0020`, `0021`, `0022`, `0023`, `0024`, `0025`, `0026`, and `0027` are idempotent (safe to re-run). `0008` adds the core tables to the
 `supabase_realtime` publication, marks incoming messages unread for
 recipients, and creates the waitlist-promotion triggers. `0009` creates the
 `notifications` table, its RLS policies, realtime publication entry, and the
@@ -76,6 +93,9 @@ club members can publish announcements for that club.
 by a trigger, plus gender, age group, avatar URL, and last-active timestamp)
 and a `player_sports` table with directory reads and self-service writes. It
 backfills sport rows from each player's existing `players.sports` text.
+`0016` adds `players.bio` and extends `player_sports` with `dupr_rating`,
+`dupr_rank`, `drive`, `serve`, and `returning_count` (`returning` is a reserved SQL word) for the My Profile cards; it
+seeds `dupr_rating` from each player's existing Pickleball `players.dupr`.
 `0006` adds the
 organizer-only payment trigger, the meet-capacity trigger, profile field
 protection, and the `ensure_meet_thread` RPC used by the Meet Hub chat.
@@ -249,3 +269,61 @@ the test club):
 3. **Club announcement:** A posts an announcement with a `club_id` for a club B belongs to. B receives `club_announcement` with a `feed.html?post=...` deep link; A receives nothing.
 4. **Meet edits:** A changes the fee, sport, tag, venue, or club; current joined/waitlisted participants receive one `meet_update` notification. No-op updates should not notify.
 5. **Announcement authorization:** B (a member of club X) can publish an announcement for club X. C (not a member of club X) must be unable to insert an announcement for club X: the insert must fail with RLS error `42501`. C can still insert an ordinary post with `is_announcement = false`; an announcement with `club_id = null` must also be rejected.
+
+`0017` adds `friendships` (pending/accepted pairs), `blocks`, and `reports`
+with row level security (parties see their friendships, users manage only their
+own blocks, reports are write-only), friend-request/accept notifications,
+`invite_to_meet(meet_id, player_id)` (friends only, once per day), and a trigger
+that rejects direct messages between blocked players.
+
+`0018` prepares automated match generation (not yet used by the app UI). It
+makes `matches.winner` nullable and adds `matches.status`
+(`scheduled`/`completed`), `source` (`manual`/`generated`) and `generation_id`;
+a check keeps `completed` tied to a winner, so existing matches stay valid as
+completed/manual. It adds `meet_schedules` (one active schedule per meet, RLS:
+read for signed-in users, write for the organizer) and the organizer-only,
+all-or-nothing `generate_meet_schedule(meet_id, schedule_id, format, mode,
+config, matches)` function (`create`, `replace`, `append`). Generation only
+stores matchups: it rejects scores/winners, requires joined participants,
+never deletes completed or scored matches, and sends one "Match schedule
+ready" notification. Entering a score on a scheduled match flips it to
+completed and sends the usual result notification.
+
+`0019` adds meet ending. `end_meet(meet_id)` (organizer only) sets the status to
+`ended`, pulls a future end time back to now, and sends every joined player a
+"How was the meet?" notification (type `meet_ended`). `finalize_ended_meets()`
+does the same automatically for meets whose end time has passed (meets with no
+end time close 3 hours after they start); each meet is processed once because
+the status change is the guard. It is scheduled every 10 minutes with `pg_cron`
+when that extension is available (enable it under Database > Extensions if the
+migration reports it was skipped). Without `pg_cron`, the app calls
+`finalize_ended_meets_public()` once per page load, which does the same thing.
+`notify_meet_update` no longer sends "Meet updated" when a meet simply ends.
+Check with `select jobname, schedule from cron.job;` and
+`select id, status from meets where ends_at < now();`.
+
+
+`0020` adds chat message reactions (`message_reactions`), removing messages (`message_hidden` for "remove for me",
+`messages.deleted_at` plus `delete_message_for_everyone(id)` for the sender), per-member chat archive
+(`thread_members.archived`, cleared by a new message unless the chat is muted), muted chats no longer create
+notifications, and `create_club(name, city, description)` which creates a club, makes the caller its owner and first
+member and creates the club chat. Demo mode works without it.
+
+`0021` makes kudos per giver and per meet: `unique (meet_id, player_id, category, given_by)` replaces the old
+one-per-category rule, so each participant can give each category to each player once in a meet. Only players in the
+meet (joined, not waitlisted, or the organizer) can give kudos, and an ended or cancelled meet is read-only. Existing
+rows are kept; profile totals and the leaderboard still add up every row.
+
+`0022` keeps kudos open for 24 hours after a meet ends (ends_at, or start + 3 hours, plus 24 hours); after that the meet's kudos are read-only. Undoing your own kudos follows the same window.
+
+`0023` adds `thread_last_messages(thread_ids)`, one latest message per chat, so the Chats list no longer downloads every message of every chat. Optional: the app falls back to a limited query without it.
+
+`0024` sends meet reminders (24 h and 2 h before start, and 2 h before kudos close) from `send_meet_reminders()`, scheduled every 10 minutes when pg_cron exists (the app also triggers it as a fallback), and fixes the end-of-meet text to "You have 24 hours to give kudos."
+
+`0025` adds `meets.join_mode` (`open`, `approval`, `club_only`), `meet_join_requests`, and the functions `request_join_meet`, `respond_join_request` and `message_meet_participants` (organizer announcements). Club-only meets are only visible to the organizer, participants and club members.
+
+`0026` adds reports for meets and messages, report status, `players.is_admin` (set by you in SQL, never from the app), and `admin_list_reports` / `admin_action_report` for `admin.html`.
+
+`0027` adds `messages.image_url` and the `chat-media` storage bucket (JPEG/PNG/WebP, 5 MB, writable only in your own folder) for photos in chat, and the `avatars` bucket (2 MB, own folder only) for profile photos. If you already ran 0027, run it again.
+
+After running them, run `supabase/smoke-test.sql` (read-only) and follow `supabase/SMOKE_TEST.md`.

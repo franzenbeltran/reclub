@@ -3,16 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reclub — Player Kudos Search</title>
+  <title>WeClub — Player Kudos Search</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#3b38f2" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="WeClub" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/kudos.css" />
   <link rel="stylesheet" href="css/meet-hub.css" />
+  <link rel="stylesheet" href="css/layout.css" />
 </head>
 <body data-page="players">
   <main class="app-shell discover-shell has-nav">
     <!-- Top Bar -->
     <header class="discover-topbar">
-      <a href="index.html" class="icon-btn dark" title="Back to Home" aria-label="Close and return home" style="text-decoration:none;font-size:20px;font-weight:700;">✕</a>
+      <a href="index.html" class="icon-btn dark" title="Back to Home" aria-label="Close and return home" style="text-decoration:none;"><span data-icon="x" data-size="20"></span></a>
       <div class="discover-dropdowns">
         <select class="discover-select" id="kudos-sport-select" aria-label="Sport">
           <option value="all">All Sports</option>
@@ -37,14 +48,14 @@
     <!-- Dedicated Kudos Search & Filter Bar -->
     <section class="kudos-controls-panel" aria-label="Kudos Search and Filters">
       <div class="kudos-search-box">
-        <span>🔍</span>
+        <span aria-hidden="true" data-icon="search" data-size="18"></span>
         <input
           type="text"
           id="kudos-search-input"
           class="kudos-search-input"
           placeholder="Search player, club, or stat (e.g. driving, serve)..."
         />
-        <button type="button" id="kudos-clear-btn" class="kudos-clear-btn" aria-label="Clear search">✕</button>
+        <button type="button" id="kudos-clear-btn" class="kudos-clear-btn" aria-label="Clear search"><span data-icon="x" data-size="20"></span></button>
       </div>
 
       <!-- Kudos Stat Filter Chips -->
@@ -70,7 +81,7 @@
     <!-- Results Summary Bar -->
     <div class="kudos-results-meta">
       <span id="kudos-results-count">0 players found</span>
-      <span id="kudos-active-stat-label">Ranked by: 🏆 All Kudos</span>
+      <span id="kudos-active-stat-label">Ranked by: All Kudos</span>
     </div>
 
     <!-- Filtered Players List -->
@@ -84,23 +95,35 @@
             <h3 class="modal-title" id="player-modal-name">Player</h3>
             <p id="player-modal-sub" style="font-size:12px;color:#6b7280;margin-top:2px;"></p>
           </div>
-          <button type="button" class="icon-btn dark" id="close-player-modal" aria-label="Close player details">✕</button>
+          <button type="button" class="icon-btn dark" id="close-player-modal" aria-label="Close player details"><span data-icon="x" data-size="20"></span></button>
         </div>
         <div id="player-modal-breakdown"></div>
       </div>
     </div>
-    <div id="reclub-nav-host"></div>
+    <div id="weclub-nav-host"></div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/avatar.js"></script>
   <script src="js/db.js"></script>
   <script src="js/url.js"></script>
   <script src="js/auth-guard.js"></script>
   <script src="js/notifications.js"></script>
   <script src="js/nav.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/meet-summary.js"></script>
+  <script src="js/match-generator.js"></script>
+  <script src="js/meet-schedule-ui.js"></script>
+  <script src="js/chat-ui.js"></script>
+  <script src="js/image-utils.js"></script>
+  <script src="js/chat-actions.js"></script>
+  <script src="js/sheet.js"></script>
+  <script src="js/report-ui.js"></script>
   <script src="js/meet-hub.js"></script>
   <script src="js/kudos-filter.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

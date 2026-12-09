@@ -1,8 +1,8 @@
 {
-  "name": "reclub-web-app",
+  "name": "weclub-web-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Static Reclub web app with demo mode, Supabase mode, and automated tests.",
+  "description": "Static WeClub web app with demo mode, Supabase mode, and automated tests.",
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",

@@ -1,5 +1,5 @@
 /* =========================================================
-   Reclub Web App - URL helpers
+   WeClub Web App - URL helpers
    Small, dependency-free helpers for deep-link cleanup.
    Deep links are removed with history.replaceState() only after
    the target content has opened, so a refresh does not reopen it.
@@ -41,5 +41,5 @@
     return url.pathname + url.search + url.hash;
   }
 
-  window.ReclubUrl = { cleanUrl, removeParam, withParams };
+  window.WeClubUrl = { cleanUrl, removeParam, withParams };
 })();

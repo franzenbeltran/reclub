@@ -83,7 +83,7 @@ describe("create meet club picker", () => {
     const meets = await app.window.DB.listDiscoverMeets();
     const meet = meets.find((m) => m.title === BASE_MEET.title);
     expect(meet.clubId).toBeNull();
-    expect(meet.club).toBe("Reclub Community");
+    expect(meet.club).toBe("WeClub Community");
     app.close();
   });
 });

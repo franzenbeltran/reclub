@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "../..");
-const port = Number(process.env.RECLUB_TEST_PORT || 4173);
-const demoMode = process.env.RECLUB_TEST_DEMO === "1";
+const port = Number(process.env.WECLUB_TEST_PORT || 4173);
+const demoMode = process.env.WECLUB_TEST_DEMO === "1";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -19,11 +19,12 @@ const MIME = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".webmanifest": "application/manifest+json",
   ".ico": "image/x-icon"
 };
 
 const demoConfig = `/* Test-only demo configuration. The production config is not changed. */
-window.RECLUB_SUPABASE = { url: "", anonKey: "" };
+window.WECLUB_SUPABASE = { url: "", anonKey: "" };
 `;
 
 function safePath(urlPath) {
@@ -75,5 +76,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, "127.0.0.1", () => {
-  console.log(`Reclub test server listening on http://127.0.0.1:${port} (demo=${demoMode})`);
+  console.log(`WeClub test server listening on http://127.0.0.1:${port} (demo=${demoMode})`);
 });

@@ -1,34 +1,77 @@
 /* =========================================================
-   Reclub Web App - Shared Floating Bottom Nav & Popover Menu
+   WeClub Web App - Shared Floating Bottom Nav & Popover Menu
    ========================================================= */
 
 /* Close the shared info modal and tear down any realtime subscription that
    the currently-open view created. */
-function closeReclubSharedModal(modal) {
+function closeWeClubSharedModal(modal) {
   if (!modal) return;
   modal.classList.remove("open");
-  if (typeof modal._reclubNotifUnsub === "function") {
-    try { modal._reclubNotifUnsub(); } catch (e) { console.warn("Could not stop notification updates", e); }
+  if (typeof modal._weclubNotifUnsub === "function") {
+    try { modal._weclubNotifUnsub(); } catch (e) { console.warn("Could not stop notification updates", e); }
   }
-  modal._reclubNotifUnsub = null;
-  modal._reclubNotifRefresh = null;
+  modal._weclubNotifUnsub = null;
+  modal._weclubNotifRefresh = null;
 }
 
-function initReclubNav(activePage) {
-  const navHost = document.getElementById("reclub-nav-host");
+/* Desktop/tablet sidebar (shown >= 768px by css/layout.css; the floating
+   bottom nav is shown below that). Shared by every page via initWeClubNav. */
+const SIDE_NAV_ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5Z"/><path d="M9 21v-6h6v6"/>',
+  feed: '<path d="m3 11 18-5v12L3 13v-2Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  inbox: '<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l1.9-5.7A8.4 8.4 0 1 1 21 11.5Z"/>',
+  discover: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  clubs: '<path d="M12 3 4 6v6c0 4.4 3.2 8 8 9 4.8-1 8-4.6 8-9V6l-8-3Z"/>',
+  players: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
+  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'
+};
+
+function sideNavHtml(active, user) {
+  const icon = (name) =>
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIDE_NAV_ICONS[name]}</svg>`;
+  const link = (key, href, label, extra) =>
+    `<a href="${href}" class="side-nav-item ${active === key ? "active" : ""}"${active === key ? ' aria-current="page"' : ""}>${icon(key)}<span>${label}</span>${extra || ""}</a>`;
+  return `
+    <aside class="side-nav" aria-label="Primary navigation">
+      <a href="index.html" class="side-nav-brand" aria-label="WeClub home"><span class="side-nav-logo">W</span><span>WeClub</span></a>
+      <nav class="side-nav-links">
+        ${link("home", "index.html", "Home")}
+        ${link("feed", "feed.html", "Feed")}
+        ${link("inbox", "inbox.html", "Chats", '<span class="nav-unread-badge" hidden></span>')}
+        ${link("discover", "discover.html", "Discover")}
+        ${link("clubs", "clubs.html", "Clubs")}
+        ${link("players", "players.html", "Leaderboard")}
+        ${link("profile", "profile-me.html", "My profile")}
+      </nav>
+      <button type="button" class="side-nav-item side-nav-more" data-open-more aria-label="More menu">${icon("more")}<span>More</span></button>
+    </aside>`;
+}
+
+function initWeClubNav(activePage) {
+  const navHost = document.getElementById("weclub-nav-host");
   if (!navHost) return;
 
   const isReal = !!window.DB?.isSupabase();
-  const user = (window.DB && window.DB.state.currentPlayer) || RECLUB_DATA.user;
+  const user = (window.DB && window.DB.state.currentPlayer) || WECLUB_DATA.user;
   const signedIn = !!(window.DB && window.DB.state.session);
   const authLabel = !isReal ? "Demo mode · local data" : signedIn ? "Sign out" : "Sign in";
   const initials = user.initials || (user.name || 'U').split(/\s+/).map(s=>s[0]).slice(0,2).join('').toUpperCase();
   const myId = user.id || (isReal ? "" : "p-6");
+  // Demo mode keeps the photo on the stored demo player, not on WECLUB_DATA.user.
+  const demoAvatarUrl = !isReal
+    ? ((loadState("players", WECLUB_DATA.players) || []).find((p) => p.id === "p-6") || {}).avatarUrl || ""
+    : "";
   // Demo notifications are sample data; real accounts load their inbox live.
   const notifCount = isReal
     ? 0
-    : (RECLUB_DATA.notifications || []).filter((n) => !n.isRead).length;
-  navHost.innerHTML = `
+    : (WECLUB_DATA.notifications || []).filter((n) => !n.isRead).length;
+  const pageFile = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+  // Another player's profile (profile.html) is not one of the sidebar entries.
+  const sideActive = /^(clubs|club|venue)\.html$/.test(pageFile)
+    ? "clubs"
+    : pageFile === "profile.html" ? "" : activePage === "profile-me" ? "profile" : activePage;
+  navHost.innerHTML = sideNavHtml(sideActive, user) + `
     <div class="floating-nav-container">
       <nav class="floating-nav-pill" aria-label="Primary Navigation">
         <a href="index.html" class="nav-item ${activePage === "home" ? "active" : ""}" title="Home">
@@ -71,58 +114,57 @@ function initReclubNav(activePage) {
     <div class="popover-backdrop" id="popover-backdrop"></div>
     <div class="popover-menu" id="popover-menu">
       <div class="popover-profile-row">
-        <div class="popover-profile-left" data-modal="profile">
-          <div class="popover-avatar">${escapeHtml(initials)}</div>
+        <a class="popover-profile-left" href="profile-me.html" title="My profile">
+          ${WeClubAvatar.html({ ...user, initials, avatarUrl: user.avatarUrl || demoAvatarUrl, avatarColor: user.avatarColor || "#374151" }, "popover-avatar")}
           <div style="display:flex;flex-direction:column;line-height:1.2;">
             <span style="font-size:15px;font-weight:800;">${escapeHtml(user.name || 'Profile')}</span>
-            <span style="font-size:11px;color:#6b7280;font-weight:600;">${escapeHtml(user.club || (isReal ? 'No club yet' : 'Local demo'))}</span>
+            <span style="font-size:11px;color:var(--text-muted);font-weight:600;">${escapeHtml(user.club || (isReal ? 'No club yet' : 'Local demo'))}</span>
           </div>
-        </div>
+        </a>
         <div class="popover-profile-actions">
-          <button type="button" class="icon-btn dark" data-modal="settings" title="Preferences" aria-label="Preferences">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
-              <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
-              <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
-            </svg>
-          </button>
-          <button type="button" class="popover-plus-btn" data-modal="create" title="Create Meet" aria-label="Create meet">+</button>
+          <button type="button" class="popover-plus-btn" data-modal="create-menu" title="Create" aria-label="Create">+</button>
         </div>
       </div>
 
-      ${myId ? `<a href="profile.html?id=${encodeURIComponent(myId)}" class="popover-link ${activePage === "profile" ? "active" : ""}">
-        <span class="popover-link-left">👤 My profile</span>
-      </a>` : ""}
+      <a href="profile-me.html" class="popover-link ${activePage === "profile-me" ? "active" : ""}">
+        <span class="popover-link-left">${wcIcon("user", { size: 18 })} My profile</span>
+      </a>
       <a href="index.html" class="popover-link ${activePage === "home" ? "active" : ""}">
-        <span class="popover-link-left">🏠 Home</span>
+        <span class="popover-link-left">${wcIcon("home", { size: 18 })} Home</span>
       </a>
       <a href="feed.html" class="popover-link ${activePage === "feed" ? "active" : ""}">
-        <span class="popover-link-left">📢 Feed</span>
+        <span class="popover-link-left">${wcIcon("megaphone", { size: 18 })} Feed</span>
       </a>
       <a href="inbox.html" class="popover-link ${activePage === "inbox" ? "active" : ""}">
-        <span class="popover-link-left">💬 Inbox</span>
+        <span class="popover-link-left">${wcIcon("message", { size: 18 })} Inbox</span>
       </a>
       <button type="button" class="popover-link" data-modal="notifications">
-        <span class="popover-link-left">🔔 Notifications</span>
+        <span class="popover-link-left">${wcIcon("bell", { size: 18 })} Notifications</span>
         <span class="notif-badge" id="notif-count-badge" ${notifCount ? "" : "hidden"}>${notifCount}</span>
       </button>
       <button type="button" class="popover-link" data-modal="clubs">
-        <span class="popover-link-left">🛡️ My clubs</span>
+        <span class="popover-link-left">${wcIcon("shield", { size: 18 })} My clubs</span>
       </button>
       <a href="players.html" class="popover-link ${activePage === "players" ? "active" : ""}">
-        <span class="popover-link-left">🏆 Player Kudos Search</span>
+        <span class="popover-link-left">${wcIcon("trophy", { size: 18 })} Player Kudos Search</span>
       </a>
+      <button type="button" class="popover-link" data-modal="schedule">
+        <span class="popover-link-left">${wcIcon("calendar", { size: 18 })} My schedule</span>
+      </button>
       <button type="button" class="popover-link" data-modal="history">
-        <span class="popover-link-left">⏳ My history</span>
+        <span class="popover-link-left">${wcIcon("clock", { size: 18 })} My history</span>
       </button>
       <button type="button" class="popover-link" data-modal="stats">
-        <span class="popover-link-left">📊 Statistics</span>
+        <span class="popover-link-left">${wcIcon("bar-chart", { size: 18 })} Statistics</span>
       </button>
-      <button type="button" class="popover-link" data-modal="settings">
-        <span class="popover-link-left">⚙️ Settings</span>
-      </button>
+      ${window.DB && window.DB.isAdmin && window.DB.isAdmin() ? `<a href="admin.html" class="popover-link ${activePage === "admin" ? "active" : ""}">
+        <span class="popover-link-left">${wcIcon("flag", { size: 18 })} Reports (admin)</span>
+      </a>` : ""}
+      <a href="settings.html" class="popover-link ${activePage === "settings" ? "active" : ""}">
+        <span class="popover-link-left">${wcIcon("settings", { size: 18 })} Settings</span>
+      </a>
       <button type="button" class="popover-link" data-modal="help">
-        <span class="popover-link-left">❓ Help</span>
+        <span class="popover-link-left">${wcIcon("help", { size: 18 })} Help</span>
       </button>
       <button type="button" class="popover-link" id="auth-action-btn">
         <span class="popover-link-left">${authLabel}</span>
@@ -134,7 +176,7 @@ function initReclubNav(activePage) {
       <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Info">
         <div class="modal-header">
           <h3 class="modal-title" id="shared-modal-title">Info</h3>
-          <button type="button" class="icon-btn dark" id="close-shared-modal" aria-label="Close info">✕</button>
+          <button type="button" class="icon-btn dark" id="close-shared-modal" aria-label="Close info">${wcIcon("x", { size: 20 })}</button>
         </div>
         <div id="shared-modal-body"></div>
       </div>
@@ -163,17 +205,20 @@ function initReclubNav(activePage) {
   });
 
   backdrop.addEventListener("click", closePopover);
+  document.querySelectorAll("[data-open-more]").forEach((btn) => {
+    btn.addEventListener("click", () => openBtn.click());
+  });
 
   const modal = document.getElementById("shared-info-modal");
   const modalTitle = document.getElementById("shared-modal-title");
   const modalBody = document.getElementById("shared-modal-body");
 
   document.getElementById("close-shared-modal").addEventListener("click", () => {
-    closeReclubSharedModal(modal);
+    closeWeClubSharedModal(modal);
   });
 
   modal.addEventListener("click", (e) => {
-    if (e.target === modal) closeReclubSharedModal(modal);
+    if (e.target === modal) closeWeClubSharedModal(modal);
   });
 
   menu.querySelectorAll("[data-modal]").forEach((el) => {
@@ -202,14 +247,16 @@ function initReclubNav(activePage) {
   }
 
   /* Live unread badge on the Inbox nav item. */
-  const navBadge = document.getElementById("nav-inbox-badge");
+  const navBadges = document.querySelectorAll(".nav-unread-badge");
   async function refreshNavUnread() {
-    if (!navBadge || !isReal) return;
+    if (!navBadges.length || !isReal) return;
     try {
       const threads = await window.DB.listThreads();
-      const count = threads.filter((t) => t.unread).length;
-      navBadge.textContent = count > 99 ? "99+" : String(count);
-      navBadge.hidden = count === 0;
+      const count = threads.filter((t) => t.unread && !t.muted && !t.archived).length;
+      navBadges.forEach((b) => {
+        b.textContent = count > 99 ? "99+" : String(count);
+        b.hidden = count === 0;
+      });
     } catch (e) {
       console.error("Could not load unread count", e);
     }
@@ -240,26 +287,23 @@ function initReclubNav(activePage) {
     if (isReal) {
       window.DB.subscribeToNotifications(refreshNotificationBadge, "nav-notifications-live");
     }
-    document.addEventListener("reclub:notifications-updated", refreshNotificationBadge);
+    document.addEventListener("weclub:notifications-updated", refreshNotificationBadge);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) refreshNotificationBadge();
     });
   }
 }
 
-function openSharedModal(type, modal, titleEl, bodyEl) {
-  closeReclubSharedModal(modal);
+function openSharedModal(type, modal, titleEl, bodyEl, opts) {
+  closeWeClubSharedModal(modal);
   const isReal = !!window.DB?.isSupabase();
-  const user = (window.DB && window.DB.state.currentPlayer) || RECLUB_DATA.user;
+  const user = (window.DB && window.DB.state.currentPlayer) || WECLUB_DATA.user;
   const myId = user.id || (isReal ? null : "p-6");
-  const club = user.club || (isReal ? "No club yet" : "Mad Lads Pickleball");
-  const userLocation = user.location || (isReal ? "" : RECLUB_DATA.user.location || "");
   const duprNum = Number(user.dupr);
   const duprLabel = Number.isFinite(duprNum) && duprNum > 0 ? duprNum.toFixed(2) : "—";
   const sports = user.sports || "Pickleball";
-  const profileSub = [club, userLocation].filter(Boolean).join(" · ");
   const empty = (text) =>
-    `<p style="font-size:14px;color:#6b7280;line-height:1.5;">${escapeHtml(text)}</p>`;
+    `<p style="font-size:14px;color:var(--text-muted);line-height:1.5;">${escapeHtml(text)}</p>`;
 
   async function loadNotifications() {
     const listEl = bodyEl.querySelector("#notif-list");
@@ -274,14 +318,14 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
       const [list, unread] = await Promise.all([window.DB.listNotifications(50), unreadPromise]);
       listEl.dataset.loaded = "1";
       titleEl.textContent = unread ? `Notifications (${unread})` : "Notifications";
-      listEl.innerHTML = window.ReclubNotifications
-        ? window.ReclubNotifications.renderList(list)
+      listEl.innerHTML = window.WeClubNotifications
+        ? window.WeClubNotifications.renderList(list)
         : empty("Notifications are unavailable right now.");
-      if (window.ReclubNotifications) {
-        window.ReclubNotifications.bind(listEl, list, {
+      if (window.WeClubNotifications) {
+        window.WeClubNotifications.bind(listEl, list, {
           onOpen: (item) => {
-            const dest = window.ReclubNotifications.destination(item);
-            closeReclubSharedModal(modal);
+            const dest = window.WeClubNotifications.destination(item);
+            closeWeClubSharedModal(modal);
             if (dest) location.href = dest;
           }
         });
@@ -307,7 +351,7 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
   }
 
   function bindNotifications() {
-    modal._reclubNotifRefresh = loadNotifications;
+    modal._weclubNotifRefresh = loadNotifications;
 
     const markAll = bodyEl.querySelector("#mark-all-notifs");
     if (markAll && !markAll.dataset.bound) {
@@ -379,9 +423,9 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
           <span class="club-modal-logo" style="background:${safeColor(c.logoBg, "#ffffff")};color:${safeColor(c.logoColor, "#111827")};">${escapeHtml(c.logoText || c.name.slice(0, 2))}</span>
           <span class="club-modal-main">
             <span class="club-modal-name">${escapeHtml(c.name)}</span>
-            <span class="club-modal-sub">${escapeHtml([c.city, c.location].filter(Boolean).join(" · ") || "Reclub club")}</span>
+            <span class="club-modal-sub">${escapeHtml([c.city, c.location].filter(Boolean).join(" · ") || "WeClub club")}</span>
           </span>
-          <span class="club-modal-arrow" aria-hidden="true">›</span>
+          <span class="club-modal-arrow" aria-hidden="true">${wcIcon("chevron-right", { size: 20 })}</span>
         </a>`).join("") +
         `<a href="clubs.html" class="primary-btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:12px;">Browse all clubs</a>`;
     } catch (e) {
@@ -397,26 +441,6 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
     return SPORTS.map((s) => `<option value="${s}"${s === selected ? " selected" : ""}>${s}</option>`).join("");
   }
 
-  function profileFormHtml() {
-    return `
-      <form id="profile-form" class="stack-form" novalidate>
-        <label class="stack-field">Display name
-          <input id="profile-name" class="text-input" type="text" maxlength="60" value="${escapeHtml(user.name || "")}" />
-        </label>
-        <label class="stack-field">Club
-          <input id="profile-club" class="text-input" type="text" maxlength="80" value="${escapeHtml(user.club || "")}" placeholder="e.g. Mad Lads Pickleball" />
-        </label>
-        <label class="stack-field">Location
-          <input id="profile-location" class="text-input" type="text" maxlength="80" value="${escapeHtml(user.location || "")}" placeholder="e.g. Cebu City" />
-        </label>
-        <label class="stack-field">Primary sport
-          <select id="profile-sports" class="text-input">${sportsOptions(sports)}</select>
-        </label>
-        <p id="profile-error" class="form-error" role="alert" hidden></p>
-        <button type="submit" class="primary-btn" id="profile-save-btn">Save profile</button>
-      </form>`;
-  }
-
   function localIsoDate(d) {
     return (
       d.getFullYear() +
@@ -430,7 +454,7 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
   function createFormHtml() {
     const today = new Date();
     const todayIso = localIsoDate(today);
-    const span = Math.max(1, ((RECLUB_DATA.discoverDates || []).length || 14) - 1);
+    const span = Math.max(1, ((WECLUB_DATA.discoverDates || []).length || 14) - 1);
     const maxIso = localIsoDate(new Date(today.getTime() + span * 86400000));
     return `
       <form id="create-meet-form" class="stack-form" novalidate>
@@ -478,6 +502,13 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
         <label class="stack-field">Max players
           <input id="cm-max" class="text-input" type="number" min="0" step="1" value="16" />
         </label>
+        <label class="stack-field">Who can join
+          <select id="cm-join-mode" class="text-input">
+            <option value="open" selected>Anyone</option>
+            <option value="approval">Needs my approval</option>
+            <option value="club_only">Club members only</option>
+          </select>
+        </label>
         <label class="stack-field">Description
           <textarea id="cm-desc" class="text-input" rows="3" maxlength="1000" placeholder="What should players know?"></textarea>
         </label>
@@ -486,31 +517,80 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
       </form>`;
   }
 
-  function bindProfileForm() {
-    const form = bodyEl.querySelector("#profile-form");
+  /* ---------- "+" chooser: meet, competition, club ---------- */
+  function createMenuHtml() {
+    const card = (key, icon, title, text, soon) => `
+      <button type="button" class="create-card" data-create-card="${key}">
+        <span class="create-card-icon">${wcIcon(icon, { size: 26 })}</span>
+        <span class="create-card-body">
+          <span class="create-card-title">${title}${soon ? ` <span class="soon-pill">Soon</span>` : ""}</span>
+          <span class="create-card-text">${text}</span>
+        </span>
+        <span class="create-card-arrow" aria-hidden="true">${wcIcon("chevron-right", { size: 20 })}</span>
+      </button>`;
+    return `<div class="create-menu">
+      ${card("create", "calendar", "Create meet", "Quickly put together a game or class with a basic match generator for casual round robins.")}
+      ${card("create-competition", "trophy", "Create competition", "Organize a formal tournament or league with registration, match, and stats tracking. Most common formats supported.", true)}
+      ${card("create-club", "shield", "Create club", "Get your members or friends together all in one place. Share photos, chat, and organize regular activities.")}
+    </div>`;
+  }
+
+  function bindCreateMenu() {
+    bodyEl.querySelectorAll("[data-create-card]").forEach((btn) => {
+      btn.addEventListener("click", () => openSharedModal(btn.dataset.createCard, modal, titleEl, bodyEl, { fromMenu: true }));
+    });
+  }
+
+  function bindCreateGo() {
+    bodyEl.querySelectorAll("[data-create-go]").forEach((btn) => {
+      if (btn.classList.contains("create-back")) return;
+      btn.addEventListener("click", () => openSharedModal(btn.dataset.createGo, modal, titleEl, bodyEl, { fromMenu: true }));
+    });
+  }
+
+  function createClubFormHtml() {
+    return `
+      <form id="create-club-form" class="stack-form" novalidate>
+        <label class="stack-field">Club name
+          <input id="cc-name" class="text-input" type="text" maxlength="40" placeholder="e.g. Sunday Dinkers" autocomplete="off" />
+        </label>
+        <label class="stack-field">City
+          <input id="cc-city" class="text-input" type="text" maxlength="80" placeholder="e.g. Cebu City" autocomplete="off" />
+        </label>
+        <label class="stack-field">About the club
+          <textarea id="cc-desc" class="text-input" rows="3" maxlength="400" placeholder="What does your club play, and who is it for?"></textarea>
+        </label>
+        <p id="cc-error" class="form-error" role="alert" hidden></p>
+        <button type="submit" class="primary-btn" id="cc-submit">Create club</button>
+      </form>`;
+  }
+
+  function bindCreateClubForm() {
+    const form = bodyEl.querySelector("#create-club-form");
     if (!form) return;
-    const errEl = bodyEl.querySelector("#profile-error");
-    const showErr = (msg) => { if (errEl) { errEl.textContent = msg || ""; errEl.hidden = !msg; } };
+    const errEl = form.querySelector("#cc-error");
+    const btn = form.querySelector("#cc-submit");
+    const showErr = (msg) => { errEl.textContent = msg || ""; errEl.hidden = !msg; };
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const displayName = form.querySelector("#profile-name").value.trim();
-      if (!displayName) { showErr("Display name is required."); return; }
       showErr("");
-      const btn = form.querySelector("#profile-save-btn");
-      if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+      btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
+      btn.textContent = "Creating…";
       try {
-        await window.DB.updateProfile({
-          displayName,
-          club: form.querySelector("#profile-club").value,
-          location: form.querySelector("#profile-location").value,
-          sports: form.querySelector("#profile-sports").value
+        const club = await window.DB.createClub({
+          name: form.querySelector("#cc-name").value,
+          city: form.querySelector("#cc-city").value,
+          description: form.querySelector("#cc-desc").value
         });
-        if (window.showToast) window.showToast("Profile updated.");
-        closeReclubSharedModal(modal);
-        setTimeout(() => location.reload(), 500);
+        closeWeClubSharedModal(modal);
+        if (window.showToast) window.showToast("Club created. Opening it…");
+        setTimeout(() => { location.href = "club.html?id=" + encodeURIComponent(club.id); }, 400);
       } catch (err) {
-        showErr(err.message || "Could not save your profile.");
-        if (btn) { btn.disabled = false; btn.textContent = "Save profile"; }
+        showErr(err.message || "Could not create the club.");
+        btn.disabled = false;
+        btn.removeAttribute("aria-busy");
+        btn.textContent = "Create club";
       }
     });
   }
@@ -606,9 +686,10 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
           endTime: form.querySelector("#cm-end").value,
           fee: form.querySelector("#cm-fee").value,
           maxPlayers: form.querySelector("#cm-max").value,
+          joinMode: form.querySelector("#cm-join-mode").value,
           description: form.querySelector("#cm-desc").value
         });
-        closeReclubSharedModal(modal);
+        closeWeClubSharedModal(modal);
         if (window.showToast) window.showToast("Meet created. Opening Discover…");
         setTimeout(() => {
           location.href = "discover.html?date=" + encodeURIComponent(meet.dateId || "d0");
@@ -620,11 +701,40 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
     });
   }
 
+  /* Upcoming joined meets, soonest first, each with Add to calendar. */
+  async function renderSchedule() {
+    let meets = [];
+    try { meets = await window.DB.listDiscoverMeets(); }
+    catch (e) { console.error(e); bodyEl.innerHTML = empty("Could not load your schedule right now."); return; }
+    const cal = window.WeClubCalendar;
+    const rows = cal ? cal.upcomingReminders(meets, null, 24 * 90) : [];
+    if (!rows.length) {
+      bodyEl.innerHTML = empty("Nothing coming up. Join a meet in Discover and it will show here.");
+      return;
+    }
+    bodyEl.innerHTML = rows.map((r) => `
+      <div class="schedule-row">
+        <button type="button" class="schedule-open" data-schedule-meet="${escapeHtml(r.meet.id)}">
+          <span class="schedule-title">${escapeHtml(r.meet.title)}</span>
+          <span class="schedule-sub">${escapeHtml([r.meet.dateLabel, r.meet.time].filter(Boolean).join(" · "))} · ${escapeHtml(r.label)}</span>
+        </button>
+        <button type="button" class="schedule-cal" data-schedule-ics="${escapeHtml(r.meet.id)}" aria-label="Add ${escapeHtml(r.meet.title)} to calendar">${wcIcon("calendar", { size: 18 })}<span>Add</span></button>
+      </div>`).join("");
+    bodyEl.querySelectorAll("[data-schedule-meet]").forEach((b) => b.addEventListener("click", () => {
+      closeWeClubSharedModal(modal);
+      if (window.MeetHub) window.MeetHub.open(b.dataset.scheduleMeet);
+    }));
+    bodyEl.querySelectorAll("[data-schedule-ics]").forEach((b) => b.addEventListener("click", () => {
+      const meet = rows.map((r) => r.meet).find((m) => String(m.id) === b.dataset.scheduleIcs);
+      if (!meet || !cal.downloadIcs(meet)) { if (window.showToast) window.showToast("This meet has no date to add to a calendar.", "error"); return; }
+      if (window.showToast) window.showToast("Calendar file downloaded.");
+    }));
+  }
+
   function renderHistory() {
     bodyEl.innerHTML = `<p class="page-loading">Loading your meets…</p>`;
     (async () => {
-      let meets = await window.DB.listPastMeets();
-      if (myId) meets = meets.filter((m) => !m.participantIds || m.participantIds.includes(myId));
+      const meets = await window.DB.listMyMeetHistory();
       if (!meets.length) {
         bodyEl.innerHTML = empty("No past meets yet. Join a meet and it will show up here with your matches and kudos.");
         return;
@@ -633,14 +743,14 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
         <button type="button" class="history-item" data-history-meet="${escapeHtml(m.id)}">
           <span class="history-date">${escapeHtml(m.dateLabel || "")}</span>
           <span class="history-main">
-            <span class="history-title">${escapeHtml(m.title)}</span>
+            <span class="history-title">${escapeHtml(m.title)} <span class="meet-ribbon is-ended">Ended</span></span>
             <span class="history-sub">${escapeHtml(m.club || "")} · ${escapeHtml(m.time || "")}</span>
           </span>
-          <span class="history-arrow" aria-hidden="true">›</span>
+          <span class="history-arrow" aria-hidden="true">${wcIcon("chevron-right", { size: 20 })}</span>
         </button>`).join("");
       bodyEl.querySelectorAll("[data-history-meet]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          closeReclubSharedModal(modal);
+          closeWeClubSharedModal(modal);
           if (window.MeetHub) window.MeetHub.open(btn.dataset.historyMeet);
           else if (window.showToast) window.showToast("Open this meet from Discover.");
         });
@@ -659,9 +769,11 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
         <div class="stats-grid">
           <div class="stats-cell"><div class="stats-value">${escapeHtml(duprLabel)}</div><div class="stats-label">DUPR</div></div>
           <div class="stats-cell"><div class="stats-value">${escapeHtml(String(stats.meetsPlayed))}</div><div class="stats-label">Meets played</div></div>
+          <div class="stats-cell"><div class="stats-value">${escapeHtml(String(stats.matchesPlayed || 0))}</div><div class="stats-label">Matches played</div></div>
+          <div class="stats-cell"><div class="stats-value">${escapeHtml(String(stats.wins || 0))}</div><div class="stats-label">Wins</div></div>
           <div class="stats-cell"><div class="stats-value">${escapeHtml(String(stats.kudos))}</div><div class="stats-label">Kudos received</div></div>
         </div>
-        <p style="font-size:13px;color:#6b7280;margin:12px 0;">Primary sport: <strong>${escapeHtml(sports)}</strong></p>
+        <p style="font-size:13px;color:var(--text-muted);margin:12px 0;">Primary sport: <strong>${escapeHtml(sports)}</strong></p>
         <a href="players.html" class="primary-btn" style="display:block;text-align:center;text-decoration:none;">View Player Kudos Leaderboard</a>`;
     })().catch((e) => {
       console.error(e);
@@ -670,13 +782,6 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
   }
 
   const views = {
-    profile: {
-      title: "Edit Profile",
-      html: `
-        <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">${escapeHtml(profileSub || "Your player profile")}</p>
-        ${profileFormHtml()}`,
-      after: bindProfileForm
-    },
     notifications: {
       title: "Notifications",
       html: `
@@ -692,6 +797,11 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
       html: `<div id="my-clubs-list" class="club-modal-list"><p class="page-loading">Loading your clubs…</p></div>`,
       after: loadMyClubs
     },
+    schedule: {
+      title: "My schedule",
+      html: `<p class="page-loading">Loading your meets…</p>`,
+      after: renderSchedule
+    },
     history: {
       title: "My History",
       html: `<p class="page-loading">Loading your meets…</p>`,
@@ -702,27 +812,47 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
       html: `<p class="page-loading">Loading stats…</p>`,
       after: renderStats
     },
-    settings: {
-      title: "Settings",
-      html: `
-        <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Update how you appear across Reclub.</p>
-        ${profileFormHtml()}`,
-      after: bindProfileForm
-    },
     help: {
       title: "Help & Support",
-      html: `<p style="font-size:14px;color:#4b5563;">Need help with Reclub? Reach out via Reclub Feedback in your Inbox.</p>`
+      html: `<p style="font-size:14px;color:var(--text-secondary);">Need help with WeClub? Reach out via WeClub Feedback in your Inbox.</p>`
+    },
+    "create-menu": {
+      title: "Create",
+      html: createMenuHtml(),
+      after: bindCreateMenu
     },
     create: {
       title: "Create Meet",
       html: createFormHtml(),
       after: bindCreateForm
+    },
+    "create-competition": {
+      title: "Create competition",
+      html: `<div class="create-soon">
+        <span class="create-soon-icon">${wcIcon("trophy", { size: 40 })}</span>
+        <h4>Competitions are coming soon</h4>
+        <p>Formal tournaments and leagues with registration, brackets and stats tracking are on the way. For now you can run casual round robins with a meet and the match generator.</p>
+        <button type="button" class="primary-btn" data-create-go="create">Create a meet instead</button>
+      </div>`,
+      after: bindCreateGo
+    },
+    "create-club": {
+      title: "Create club",
+      html: createClubFormHtml(),
+      after: bindCreateClubForm
     }
   };
 
-  const view = views[type] || { title: "Reclub", html: "" };
+  const view = views[type] || { title: "WeClub", html: "" };
   titleEl.textContent = view.title;
   bodyEl.innerHTML = view.html;
+  if (opts && opts.fromMenu) {
+    bodyEl.insertAdjacentHTML(
+      "afterbegin",
+      `<button type="button" class="create-back" data-create-go="create-menu">${wcIcon("chevron-left", { size: 18 })} Back</button>`
+    );
+    bodyEl.querySelector(".create-back").addEventListener("click", () => openSharedModal("create-menu", modal, titleEl, bodyEl));
+  }
   modal.classList.add("open");
   if (typeof view.after === "function") {
     try { view.after(); } catch (e) { console.error(e); }
@@ -733,10 +863,10 @@ function openSharedModal(type, modal, titleEl, bodyEl) {
      with the same key, so duplicate subscriptions cannot pile up. */
   if (type === "notifications" && isReal && typeof window.DB?.subscribeToNotifications === "function") {
     const refresh = debounce(() => {
-      if (modal.classList.contains("open") && typeof modal._reclubNotifRefresh === "function") {
-        modal._reclubNotifRefresh();
+      if (modal.classList.contains("open") && typeof modal._weclubNotifRefresh === "function") {
+        modal._weclubNotifRefresh();
       }
     }, 250);
-    modal._reclubNotifUnsub = window.DB.subscribeToNotifications(refresh, "nav-notif-popover");
+    modal._weclubNotifUnsub = window.DB.subscribeToNotifications(refresh, "nav-notif-popover");
   }
 }

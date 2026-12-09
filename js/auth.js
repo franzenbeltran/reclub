@@ -1,12 +1,12 @@
 /* =========================================================
-   Reclub Web App - Auth compatibility shim
+   WeClub Web App - Auth compatibility shim
    The dedicated login.html page is the single auth entry point.
-   This file stays for older links that call ReclubAuth.open().
+   This file stays for older links that call WeClubAuth.open().
    ========================================================= */
 (function () {
   "use strict";
 
-  window.ReclubAuth = {
+  window.WeClubAuth = {
     open() {
       const next = encodeURIComponent(
         (location.pathname.split("/").pop() || "index.html") + location.search + location.hash

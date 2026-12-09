@@ -1,5 +1,5 @@
 /* =========================================================
-   Reclub Web App - Club directory + club detail
+   WeClub Web App - Club directory + club detail
    ========================================================= */
 
 async function initClubsPage() {
@@ -14,7 +14,7 @@ async function initClubsPage() {
   const tabLinks = document.querySelectorAll("[data-directory-tab]");
   tabLinks.forEach((link) => link.classList.toggle("active", link.dataset.directoryTab === tab));
 
-  document.title = "Reclub — " + (tab === "venues" ? "Venues" : "Clubs");
+  document.title = "WeClub — " + (tab === "venues" ? "Venues" : "Clubs");
   if (titleEl) titleEl.textContent = tab === "venues" ? "Venues" : "Clubs";
   if (subtitleEl) {
     subtitleEl.textContent = tab === "venues"
@@ -28,6 +28,7 @@ async function initClubsPage() {
   let query = "";
 
   async function load() {
+    wcSkeleton(directory, 5, "row");
     try {
       clubs = await window.DB.listClubs();
       if (tab === "venues") venues = await window.DB.listVenues();
@@ -54,7 +55,7 @@ async function initClubsPage() {
     if (!list.length) {
       directory.innerHTML = `
         <div class="page-empty">
-          <span class="page-empty-icon">🛡️</span>
+          <span class="page-empty-icon">${wcIcon("shield", { size: 40 })}</span>
           <p>${clubs.length ? "No clubs match your search." : "No clubs have been added yet."}</p>
         </div>`;
       return;
@@ -64,10 +65,10 @@ async function initClubsPage() {
         <span class="club-card-logo" style="background:${safeColor(c.logoBg, "#ffffff")};color:${safeColor(c.logoColor, "#111827")};">${escapeHtml(c.logoText || c.name.slice(0, 2))}</span>
         <span class="club-card-main">
           <span class="club-card-name">${escapeHtml(c.name)}</span>
-          <span class="club-card-meta">${escapeHtml([c.city, c.location].filter(Boolean).join(" · ") || "Reclub club")}</span>
+          <span class="club-card-meta">${escapeHtml([c.city, c.location].filter(Boolean).join(" · ") || "WeClub club")}</span>
           ${c.description ? `<span class="club-card-desc">${escapeHtml(c.description)}</span>` : ""}
         </span>
-        <span class="club-card-arrow" aria-hidden="true">›</span>
+        <span class="club-card-arrow" aria-hidden="true">${wcIcon("chevron-right", { size: 22 })}</span>
       </a>`).join("")}</div>`;
   }
 
@@ -79,7 +80,7 @@ async function initClubsPage() {
     if (!list.length) {
       directory.innerHTML = `
         <div class="page-empty">
-          <span class="page-empty-icon">📍</span>
+          <span class="page-empty-icon">${wcIcon("map-pin", { size: 40 })}</span>
           <p>${venues.length ? "No venues match your search." : "No venues have been added yet."}</p>
         </div>`;
       return;
@@ -88,7 +89,7 @@ async function initClubsPage() {
       const club = clubById(v.clubId);
       return `
         <div class="venue-card">
-          <span class="venue-card-pin" aria-hidden="true">📍</span>
+          <span class="venue-card-pin" aria-hidden="true">${wcIcon("map-pin", { size: 18 })}</span>
           <div class="venue-card-main">
             <a class="venue-card-name venue-card-name-link" href="venue.html?id=${encodeURIComponent(v.id)}">${escapeHtml(v.name)}</a>
             <div class="venue-card-meta">${escapeHtml([v.address, v.city].filter(Boolean).join(" · ") || "Cebu")}</div>
@@ -125,7 +126,7 @@ async function initClubPage() {
   if (!clubId) {
     host.innerHTML = `
       <div class="page-empty">
-        <span class="page-empty-icon">🛡️</span>
+        <span class="page-empty-icon">${wcIcon("shield", { size: 40 })}</span>
         <p>No club selected.</p>
         <a href="clubs.html" class="discover-inline-btn">Browse clubs</a>
       </div>`;
@@ -140,7 +141,7 @@ async function initClubPage() {
     console.error(e);
     host.innerHTML = `
       <div class="page-empty">
-        <span class="page-empty-icon">🛡️</span>
+        <span class="page-empty-icon">${wcIcon("shield", { size: 40 })}</span>
         <p>Could not load this club right now.</p>
         <a href="clubs.html" class="discover-inline-btn">Browse clubs</a>
       </div>`;
@@ -149,14 +150,14 @@ async function initClubPage() {
   if (!club) {
     host.innerHTML = `
       <div class="page-empty">
-        <span class="page-empty-icon">🛡️</span>
+        <span class="page-empty-icon">${wcIcon("shield", { size: 40 })}</span>
         <p>That club could not be found.</p>
         <a href="clubs.html" class="discover-inline-btn">Browse clubs</a>
       </div>`;
     return;
   }
 
-  document.title = "Reclub — " + club.name;
+  document.title = "WeClub — " + club.name;
 
   let upcoming = [];
   let membership = { isMember: false, count: 0 };
@@ -175,7 +176,7 @@ async function initClubPage() {
 
   const venues = club.venues || [];
   function membershipKicker() {
-    return membership.isMember ? "Your club" : "Reclub club";
+    return membership.isMember ? "Your club" : "WeClub club";
   }
   function membershipButtonLabel() {
     return membership.isMember ? "Leave club" : "Join club";
@@ -211,7 +212,7 @@ async function initClubPage() {
             <span class="club-meet-title">${escapeHtml(m.title)}</span>
             <span class="club-meet-meta">${escapeHtml(m.venueName || m.venue || m.location || "")} · ${m.joined}/${m.max || "∞"} players</span>
           </span>
-          <span class="club-meet-arrow" aria-hidden="true">›</span>
+          <span class="club-meet-arrow" aria-hidden="true">${wcIcon("chevron-right", { size: 20 })}</span>
         </button>`).join("")}</div>`
         : `<p class="club-empty">No upcoming meets scheduled right now.</p>`}
     </section>
@@ -223,7 +224,7 @@ async function initClubPage() {
       </div>
       ${venues.length ? `<div class="venue-grid">${venues.map((v) => `
         <div class="venue-card">
-          <span class="venue-card-pin" aria-hidden="true">📍</span>
+          <span class="venue-card-pin" aria-hidden="true">${wcIcon("map-pin", { size: 18 })}</span>
           <div class="venue-card-main">
             <a class="venue-card-name venue-card-name-link" href="venue.html?id=${encodeURIComponent(v.id)}">${escapeHtml(v.name)}</a>
             <div class="venue-card-meta">${escapeHtml([v.address, v.city].filter(Boolean).join(" · ") || "Cebu")}</div>
@@ -281,7 +282,7 @@ async function initVenuePage() {
   if (!venueId) {
     host.innerHTML = `
       <div class="page-empty">
-        <span class="page-empty-icon">📍</span>
+        <span class="page-empty-icon">${wcIcon("map-pin", { size: 40 })}</span>
         <p>No venue selected.</p>
         <a href="clubs.html?tab=venues" class="discover-inline-btn">Browse venues</a>
       </div>`;
@@ -296,7 +297,7 @@ async function initVenuePage() {
     console.error(e);
     host.innerHTML = `
       <div class="page-empty">
-        <span class="page-empty-icon">📍</span>
+        <span class="page-empty-icon">${wcIcon("map-pin", { size: 40 })}</span>
         <p>Could not load this venue right now.</p>
         <a href="clubs.html?tab=venues" class="discover-inline-btn">Browse venues</a>
       </div>`;
@@ -305,14 +306,14 @@ async function initVenuePage() {
   if (!venue) {
     host.innerHTML = `
       <div class="page-empty">
-        <span class="page-empty-icon">📍</span>
+        <span class="page-empty-icon">${wcIcon("map-pin", { size: 40 })}</span>
         <p>That venue could not be found.</p>
         <a href="clubs.html?tab=venues" class="discover-inline-btn">Browse venues</a>
       </div>`;
     return;
   }
 
-  document.title = "Reclub — " + venue.name;
+  document.title = "WeClub — " + venue.name;
 
   let meets = [];
   try {
@@ -340,7 +341,7 @@ async function initVenuePage() {
 
   host.innerHTML = `
     <section class="venue-hero">
-      <span class="venue-hero-pin" aria-hidden="true">📍</span>
+      <span class="venue-hero-pin" aria-hidden="true">${wcIcon("map-pin", { size: 18 })}</span>
       <div class="venue-hero-main">
         <h1 class="venue-hero-title">${escapeHtml(venue.name)}</h1>
         <p class="venue-hero-meta">${escapeHtml(address)}</p>
@@ -371,7 +372,7 @@ async function initVenuePage() {
             <span class="club-meet-title">${escapeHtml(m.title)}</span>
             <span class="club-meet-meta">${escapeHtml(m.club || "")} · ${m.joined}/${m.max || "∞"} players</span>
           </span>
-          <span class="club-meet-arrow" aria-hidden="true">›</span>
+          <span class="club-meet-arrow" aria-hidden="true">${wcIcon("chevron-right", { size: 20 })}</span>
         </button>`).join("")}</div>`
         : `<p class="club-empty">No upcoming meets are scheduled at this venue.</p>`}
     </section>

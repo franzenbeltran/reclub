@@ -1,5 +1,5 @@
 /* =========================================================
-   Reclub Web App - Player profile view
+   WeClub Web App - Player profile view
    Reads ?id=<playerId>, loads the profile + sports + clubs from
    Supabase through window.DB, and renders the profile page.
    ========================================================= */
@@ -8,10 +8,10 @@
   "use strict";
 
   const ACTIVE_WINDOW_MS = 10 * 60 * 1000;
-  const BOOKMARK_PREFIX = "reclub_profile_bookmark:";
+  const BOOKMARK_PREFIX = "weclub_profile_bookmark:";
 
   const ICONS = {
-    paddle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6"/><path d="m14 14 6.5 6.5"/><circle cx="7.5" cy="8" r=".6" fill="currentColor" stroke="none"/><circle cx="10.5" cy="8" r=".6" fill="currentColor" stroke="none"/><circle cx="9" cy="11" r=".6" fill="currentColor" stroke="none"/></svg>`,
+    paddle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9.5" cy="9.5" rx="6.5" ry="7" transform="rotate(-20 9.5 9.5)"/><path d="m13.5 15.5 3 4.5a1.4 1.4 0 0 0 2.4-1.4l-3.2-4.2"/><circle cx="8" cy="8" r=".7" fill="currentColor" stroke="none"/><circle cx="11.2" cy="8.4" r=".7" fill="currentColor" stroke="none"/><circle cx="9.6" cy="11.4" r=".7" fill="currentColor" stroke="none"/></svg>`,
     shoe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15.5h18l-1.6-4.2-4.4-.8-3.2 1.8-4.6-4.3L3 9.6v5.9Z"/><path d="M3 15.5V19h18v-3.5"/><path d="m9 5 1.5 1.5M12 4l1.5 1.5"/></svg>`,
     ball: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a10 10 0 0 0 0 16M4 12h16"/></svg>`,
     chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`,
@@ -138,17 +138,23 @@
     return "";
   }
 
-  function headerHtml(profile, isSelf) {
+  function headerHtml(profile, isSelf, rel) {
     const active = isActive(profile.lastActiveAt);
     const handle = handleFor(profile);
     const gender = normalizeGender(profile.gender);
     const age = profile.ageGroup ? titleCase(profile.ageGroup) : "";
     const metaParts = [gender, age].filter(Boolean);
     const metaIcon = genderIcon(gender);
+    const friendLabel = { none: "Add friend", outgoing: "Requested", incoming: "Accept request", friends: "Friends" }[(rel && rel.friend) || "none"];
     const actions = isSelf
       ? ""
-      : `<div class="profile-actions" role="group" aria-label="Profile actions">
-          <button type="button" class="profile-action" data-profile-action="friend">${ICONS.addFriend}<span>Add friend</span></button>
+      : rel && rel.blocked
+        ? `<div class="profile-blocked" role="status">
+            <span>You blocked this player.</span>
+            <button type="button" class="profile-action" data-profile-action="unblock"><span>Unblock</span></button>
+          </div>`
+        : `<div class="profile-actions" role="group" aria-label="Profile actions">
+          <button type="button" class="profile-action${rel && rel.friend === "friends" ? " is-on" : ""}" data-profile-action="friend">${ICONS.addFriend}<span>${friendLabel}</span></button>
           <button type="button" class="profile-action" data-profile-action="invite">${ICONS.invite}<span>Invite</span></button>
           <button type="button" class="profile-action" data-profile-action="chat">${ICONS.chat}<span>Chat</span></button>
         </div>`;
@@ -205,10 +211,10 @@
       .join("")}</div>`;
   }
 
-  function profileBodyHtml(profile, isSelf) {
+  function profileBodyHtml(profile, isSelf, rel) {
     const sports = sportsFor(profile);
     return `
-      ${headerHtml(profile, isSelf)}
+      ${headerHtml(profile, isSelf, rel)}
       <section class="profile-section" aria-labelledby="profile-sports-title">
         <h2 class="profile-section-title" id="profile-sports-title">JOINED SPORTS</h2>
         <div class="profile-sports">
@@ -305,8 +311,10 @@
           } catch (err) {
             toast("Copy the address bar to share this profile.");
           }
-        } else {
-          toast("Reporting is coming soon.");
+        } else if (item.dataset.profileMenu === "report") {
+          openReportSheet();
+        } else if (item.dataset.profileMenu === "block") {
+          toggleBlock();
         }
       });
       document.addEventListener("click", (e) => {
@@ -318,16 +326,155 @@
     }
   }
 
+  async function startChat(btn) {
+    const playerId = currentProfileId();
+    if (!playerId || !window.DB) return;
+    btn.disabled = true;
+    try {
+      const threadId = await window.DB.ensureDirectThread(playerId);
+      location.href = "inbox.html?thread=" + encodeURIComponent(threadId);
+    } catch (err) {
+      console.error(err);
+      toast((err && err.message) || "Could not start that conversation.");
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------------- social actions (friends, invite, report, block) ---------------- */
+
+  let actionsBound = false;
+  let currentRel = null;
+  let currentProfile = null;
+
+  function refreshProfile() {
+    return initProfilePage();
+  }
+
+  function errorToast(err, fallback) {
+    console.error(err);
+    toast((err && err.message) || fallback);
+  }
+
+  async function handleFriendAction(btn) {
+    const rel = currentRel || {};
+    const id = currentProfileId();
+    btn.disabled = true;
+    try {
+      if (rel.friend === "friends") {
+        if (!window.confirm("Remove " + ((currentProfile && currentProfile.name) || "this player") + " from your friends?")) {
+          btn.disabled = false;
+          return;
+        }
+        await window.DB.removeFriend(id);
+        toast("Friend removed.");
+      } else if (rel.friend === "outgoing") {
+        await window.DB.removeFriend(id);
+        toast("Friend request cancelled.");
+      } else {
+        const result = await window.DB.sendFriendRequest(id);
+        toast(result === "friends" ? "You are now friends." : "Friend request sent.");
+      }
+      await refreshProfile();
+    } catch (err) {
+      errorToast(err, "Could not update the friend request.");
+      btn.disabled = false;
+    }
+  }
+
+  async function openInviteSheet() {
+    const rel = currentRel || {};
+    if (rel.friend !== "friends") {
+      toast("Add them as a friend first to invite them to a meet.");
+      return;
+    }
+    let meets = [];
+    try {
+      const meId = window.DB.state?.currentPlayer?.id || "p-6";
+      meets = (await window.DB.listDiscoverMeets()).filter((m) => m.isJoined || m.organizerId === meId);
+    } catch (err) {
+      errorToast(err, "Could not load your meets.");
+      return;
+    }
+    const rows = meets.length
+      ? meets.map((m) => `<div class="invite-row">
+          <span class="invite-row-text"><strong>${escapeHtml(m.title || "Meet")}</strong><span>${escapeHtml([m.timeLabel || m.time || "", m.venue || m.location || ""].filter(Boolean).join(" · "))}</span></span>
+          <button type="button" class="pm-edit-btn" data-invite-meet="${escapeHtml(m.id)}">Invite</button>
+        </div>`).join("")
+      : `<p class="profile-empty-line">Join or host a meet first, then you can invite friends.</p>`;
+    const { overlay } = window.WeClubSheet.open({
+      title: "Invite to a meet",
+      submitLabel: "Done",
+      body: `<div class="invite-list">${rows}</div>`,
+      onSubmit: async (_d, close) => close()
+    });
+    overlay.querySelectorAll("[data-invite-meet]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        try {
+          await window.DB.inviteToMeet(b.dataset.inviteMeet, currentProfileId());
+          b.textContent = "Invited";
+          toast("Invite sent.");
+        } catch (err) {
+          errorToast(err, "Could not send the invite.");
+          b.disabled = false;
+        }
+      });
+    });
+  }
+
+  function openReportSheet() {
+    const id = currentProfileId();
+    if (!id) return;
+    const reasons = (window.DB.REPORT_REASONS || ["Spam", "Harassment", "Inappropriate content", "Fake profile", "Other"])
+      .map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+    window.WeClubSheet.open({
+      title: "Report profile",
+      submitLabel: "Send report",
+      body: `
+        <label class="stack-field">Reason
+          <select class="text-input" name="reason">${reasons}</select></label>
+        <label class="stack-field">Details (optional)
+          <textarea class="text-area" name="details" rows="3" maxlength="500" placeholder="Tell us what happened"></textarea></label>`,
+      onSubmit: async (data, close) => {
+        await window.DB.reportTarget({ type: "player", id, reason: data.reason, details: data.details });
+        close();
+        toast("Thanks, your report was sent.");
+      }
+    });
+  }
+
+  async function toggleBlock() {
+    const id = currentProfileId();
+    const rel = currentRel || {};
+    const name = (currentProfile && currentProfile.name) || "this player";
+    try {
+      if (rel.blocked) {
+        await window.DB.unblockPlayer(id);
+        toast("Player unblocked.");
+      } else {
+        if (!window.confirm("Block " + name + "? You will no longer see them in lists, and neither of you can message the other.")) return;
+        await window.DB.blockPlayer(id);
+        toast("Player blocked.");
+      }
+      await refreshProfile();
+    } catch (err) {
+      errorToast(err, "Could not update the block.");
+    }
+  }
+
   function bindProfileActions() {
+    if (actionsBound) return;
+    actionsBound = true;
     const root = document.getElementById("profile-content");
     if (!root) return;
     root.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-profile-action]");
       if (!btn) return;
       const action = btn.dataset.profileAction;
-      if (action === "friend") toast("Friend requests are coming soon.");
-      else if (action === "invite") toast("Invites are coming soon.");
-      else toast("Starting a chat from a profile is coming soon.");
+      if (action === "friend") handleFriendAction(btn);
+      else if (action === "invite") openInviteSheet();
+      else if (action === "unblock") toggleBlock();
+      else startChat(btn);
     });
   }
 
@@ -348,14 +495,12 @@
     const playerId = currentProfileId();
     const real = !!(window.DB && window.DB.isSupabase());
 
-    if (!real) {
-      root.innerHTML = stateHtml({
-        title: "Profiles need Supabase mode",
-        body: "Connect Supabase and sign in to view real player profiles. Local demo mode keeps its own sample data.",
-        actions: `<a class="primary-btn" href="players.html">Browse players</a>`
-      });
+    const meId = (window.DB?.state?.currentPlayer?.id) || (real ? "" : "p-6");
+    if (playerId && meId && playerId === meId) {
+      location.replace("profile-me.html");
       return;
     }
+
     if (!playerId) {
       root.innerHTML = stateHtml({
         title: "No player selected",
@@ -378,8 +523,20 @@
       }
       const me = window.DB.state && window.DB.state.currentPlayer;
       const isSelf = !!(me && me.id === profile.id);
-      root.innerHTML = profileBodyHtml(profile, isSelf);
-      document.title = (profile.name || "Player") + " — Reclub";
+      let rel = { friend: "none", blocked: false, available: true };
+      if (!isSelf) {
+        try { rel = await window.DB.getRelationship(profile.id); }
+        catch (err) { console.error(err); }
+      }
+      currentRel = rel;
+      currentProfile = profile;
+      root.innerHTML = profileBodyHtml(profile, isSelf, rel);
+      const blockItem = document.querySelector('[data-profile-menu="block"]');
+      if (blockItem) {
+        blockItem.textContent = rel.blocked ? "Unblock player" : "Block player";
+        blockItem.hidden = isSelf;
+      }
+      document.title = (profile.name || "Player") + " — WeClub";
       setBookmarkState(profile.id);
     } catch (error) {
       console.error(error);
@@ -394,7 +551,7 @@
   }
 
   window.initProfilePage = initProfilePage;
-  window.ReclubProfile = {
+  window.WeClubProfile = {
     handleFor,
     normalizeGender,
     isActive,

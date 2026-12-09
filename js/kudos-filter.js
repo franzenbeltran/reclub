@@ -1,16 +1,16 @@
 /* =========================================================
-   Reclub Web App - Dedicated Player Kudos Search & Filter
+   WeClub Web App - Dedicated Player Kudos Search & Filter
    File: js/kudos-filter.js
    ========================================================= */
 
 document.addEventListener("DOMContentLoaded", async () => {
   if (document.body.dataset.page !== "players") return;
   if (window.DB?.isSupabase()) {
-    if (window.RECLUB_AUTH_READY) await window.RECLUB_AUTH_READY;
+    if (window.WECLUB_AUTH_READY) await window.WECLUB_AUTH_READY;
     else { await window.DB.getSession(); await window.DB.getCurrentPlayer(); }
   }
   document.querySelector('.app-shell')?.classList.add('has-nav');
-  if (typeof initReclubNav === "function") initReclubNav("players");
+  if (typeof initWeClubNav === "function") initWeClubNav("players");
   const listEl = document.getElementById("players-list");
   if (listEl) listEl.innerHTML = `<p class="page-loading">Loading players…</p>`;
   await initKudosFilterPage();
@@ -86,7 +86,7 @@ async function initKudosFilterPage() {
     chipStrip.innerHTML = KUDOS_STATS.map(
       (stat) => `
       <button type="button" class="kudos-chip ${stat.key === activeStat ? "active" : ""}" data-stat="${stat.key}">
-        <span>${stat.icon}</span>
+        <span>${wcIcon(stat.icon, { size: 16 })}</span>
         <span>${stat.label}</span>
       </button>
     `
@@ -154,7 +154,7 @@ async function initKudosFilterPage() {
     });
 
     resultsCount.textContent = `${filtered.length} player${filtered.length === 1 ? "" : "s"} found`;
-    activeStatLabel.textContent = `Ranked by: ${statMeta.icon} ${statMeta.label}${detectedStat ? " (auto)" : ""}`;
+    activeStatLabel.innerHTML = `Ranked by: ${wcIcon(statMeta.icon, { size: 14 })} ${statMeta.label}${detectedStat ? " (auto)" : ""}`;
 
     if (filtered.length === 0) {
       playersList.innerHTML = `
@@ -177,7 +177,7 @@ async function initKudosFilterPage() {
           .map(
             (s) => `
             <span class="kudos-stat-tag ${s.key === effectiveStat ? "focused" : ""}">
-              ${s.icon} ${s.label}: ${p.kudos[s.key] || 0}
+              ${wcIcon(s.icon, { size: 14 })} ${s.label}: ${p.kudos[s.key] || 0}
             </span>
           `
           )
@@ -188,14 +188,14 @@ async function initKudosFilterPage() {
             <div class="player-card-top">
               <div class="player-identity">
                 <span class="player-rank-badge ${rankClass}">#${rank}</span>
-                <a class="player-avatar" data-profile-link href="profile.html?id=${encodeURIComponent(p.id)}" aria-label="View ${escapeHtml(p.name)}'s profile" style="background:${safeColor(p.avatarColor)};text-decoration:none;">${escapeHtml(p.initials)}</a>
+                <a class="player-avatar" data-profile-link href="profile.html?id=${encodeURIComponent(p.id)}" aria-label="View ${escapeHtml(p.name)}'s profile" style="text-decoration:none;">${WeClubAvatar.html(p, "player-avatar-fill")}</a>
                 <div style="min-width:0;">
                   <div class="player-name">${escapeHtml(p.name)}${p.id === currentId ? ` <span class="you-badge">You</span>` : ""}</div>
                   <div class="player-sub">${escapeHtml(clubText(p))} · DUPR ${duprText(p)}</div>
                 </div>
               </div>
               <div class="player-stat-highlight">
-                <span class="kudos-score-pill">${statMeta.icon} ${highlightScore}</span>
+                <span class="kudos-score-pill">${wcIcon(statMeta.icon, { size: 14 })} ${highlightScore}</span>
                 <span class="kudos-score-label">${statMeta.label}</span>
               </div>
             </div>
@@ -234,7 +234,7 @@ async function initKudosFilterPage() {
         return `
           <div class="stat-bar-row">
             <div class="stat-bar-header">
-              <span>${s.icon} ${s.label}</span>
+              <span>${wcIcon(s.icon, { size: 14 })} ${s.label}</span>
               <div style="display:flex;align-items:center;gap:8px;">
                 <span>${val} kudos</span>
                 ${canGive ? `<button type="button" class="give-kudos-btn" data-give-stat="${s.key}">+1 Kudos</button>` : ""}
