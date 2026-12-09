@@ -5,8 +5,10 @@
 -- club and from every meet they had ever joined, including meets they left.
 -- This table records explicit membership instead.
 --
--- Backfill: existing players whose primary club name matches a club are
--- treated as members of that club. No other membership is invented.
+-- Backfill: existing players are treated as members of their primary club.
+-- The canonical link is players.club_id; older rows that only carry a display
+-- name fall back to matching clubs.name against players.club_name. No other
+-- membership is invented.
 
 create table if not exists public.club_members (
   club_id text not null references public.clubs(id) on delete cascade,
@@ -22,13 +24,22 @@ create index if not exists idx_club_members_club
 
 -- ---------------------------------------------------------------------------
 -- 1) Backfill from the documented primary club field.
+--    players.club_id is the canonical link; players.club_name is only a
+--    display fallback for rows created before club_id was populated.
 -- ---------------------------------------------------------------------------
+insert into public.club_members (club_id, player_id)
+select p.club_id, p.id
+from public.players p
+where p.club_id is not null
+on conflict (club_id, player_id) do nothing;
+
 insert into public.club_members (club_id, player_id)
 select c.id, p.id
 from public.players p
 join public.clubs c
-  on lower(trim(c.name)) = lower(trim(p.club))
-where coalesce(trim(p.club), '') <> ''
+  on lower(trim(c.name)) = lower(trim(p.club_name))
+where p.club_id is null
+  and coalesce(trim(p.club_name), '') <> ''
 on conflict (club_id, player_id) do nothing;
 
 -- ---------------------------------------------------------------------------
